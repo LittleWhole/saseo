@@ -23,7 +23,7 @@ function characterChanges(base: string, alternate: string) {
     if (from === to || !/^\p{Unified_Ideograph}{2}$/u.test(from + to)) return [];
     const fields = pairs[from + to] ?? [];
     const field = Object.keys(variantNames).find(key => fields.includes(key));
-    return [`${from} → ${to}${field ? " · " + variantNames[field] : " · Different Hanja"}`];
+    return [`${from} → ${to} (${field ? variantNames[field] : "Different Hanja"})`];
   });
 }
 

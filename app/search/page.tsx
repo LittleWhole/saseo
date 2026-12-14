@@ -1,4 +1,5 @@
 "use client";
+import { displayText } from "@/lib/display-text";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ReportBugLink } from "@/components/report-bug-link";
 import { SearchBar } from "@/components/searchbar";
@@ -122,8 +123,8 @@ function EumhunTable({ character }: Readonly<{ character: HanjaCharacter }>) {
         <table className="w-full text-left" aria-label={`${character.character} readings`}>
           <thead className="text-sm text-stone-400">
             <tr>
-              <th scope="col" className="pb-1 font-medium">Hun · 훈</th>
-              <th scope="col" className="w-24 pb-1 font-medium">Eum · 음</th>
+              <th scope="col" className="pb-1 font-medium">Hun (훈)</th>
+              <th scope="col" className="w-24 pb-1 font-medium">Eum (음)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-800/70">
@@ -139,7 +140,7 @@ function EumhunTable({ character }: Readonly<{ character: HanjaCharacter }>) {
         </table>
       ) : <p className="text-stone-400">No reading listed</p>}
       {character.fallback && <p className="text-sm text-stone-400">Reading from local Hanja table</p>}
-      {character.notes?.map((note) => <p key={note} className="mt-1 text-stone-400">Variant · {note}</p>)}
+      {character.notes?.map((note) => <p key={note} className="mt-1 text-stone-400">Variant ({note})</p>)}
     </div>
   );
 }
@@ -229,7 +230,7 @@ function SearchLoadingState({ query }: Readonly<{ query: string }>) {
         <div className="flex items-center gap-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-emerald-200">Searching dictionary</p>
-            <p className="korean-text truncate text-lg text-stone-100">{query}</p>
+            <p className="korean-text truncate text-lg text-stone-100">{displayText(query)}</p>
           </div>
         </div>
         <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-stone-800">
@@ -263,7 +264,7 @@ function EmptySearchState({ query }: Readonly<{ query: string }>) {
     <div className="rounded-lg border border-dashed border-stone-700/90 bg-stone-950/45 px-5 py-7">
       <p className="text-lg font-semibold text-stone-100">No entries found</p>
       <p className="mt-2 text-sm leading-6 text-stone-400">
-        Saseo finished searching for <span className="korean-text text-stone-200">{query}</span> and did not find a matching entry.
+        Saseo finished searching for <span className="korean-text text-stone-200">{displayText(query)}</span> and did not find a matching entry.
       </p>
     </div>
   );
@@ -633,7 +634,7 @@ function SearchPageContent() {
               Search results
             </div>
             <h1 className="mt-1 break-all text-2xl font-semibold text-stone-50">
-              {query ? query : "Dictionary"}
+              {query ? displayText(query) : "Dictionary"}
             </h1>
           </div>
           <div className="text-sm text-stone-400" role="status" aria-live="polite">

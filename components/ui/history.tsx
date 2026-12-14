@@ -67,7 +67,7 @@ export default function History({ hanja, hangul, forms }: Props) {
             <table className="w-full text-left" aria-label="Historical character readings">
               <thead className="text-stone-400"><tr>
                 <th className={cell}>Source</th><th className={cell}>Year</th>
-                {chars.map((char, i) => <th key={i} className={cell + " whitespace-nowrap text-center text-sm"}>{char} · {hangul[i]}</th>)}
+                {chars.map((char, i) => <th key={i} className={cell + " whitespace-nowrap text-center text-sm"}>{char} ({hangul[i]})</th>)}
               </tr></thead>
               <tbody>{rows.map(([source, year]) => (
                 <tr key={source}>

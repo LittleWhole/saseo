@@ -1,3 +1,4 @@
+import { displayText } from "../../../lib/display-text";
 import { addTableReading, finalizeReadings, type ReadingData } from "./eumhun";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -512,6 +513,8 @@ function createSearchIndex(lexicon: LexiconFile, mtimeMs: number): SearchIndex {
       ...(entry.searchForms ?? []).flatMap((form) => [form.form, form.reading ?? ""]),
       ...entry.definitions.flatMap((definition) => [definition.formOf?.form ?? "", definition.formOf?.reading ?? ""]),
     ];
+    const displayHeadword = displayText(entry.hangul);
+    if (displayHeadword !== entry.hangul) exactKeyValues.push(displayHeadword);
     const prefixKeys = exactKeyValues.filter(Boolean).flatMap(searchKeyVariants);
     const text = normalizeSearchText(fields.displayText);
     const structural = text.replace(STRUCTURAL_HYPHENS, "");
@@ -2076,7 +2079,7 @@ function buildHanjaCharacters(query: string, entries: LexiconEntry[], metadata: 
       meanings: record.meanings,
       hun: [...new Set(Object.values(record.hunByEum ?? {}).flat())],
       hunByEum: record.hunByEum,
-      notes: record.notes,
+      notes: record.notes?.map(displayText),
       fallback: record.eum.length > 0 && record.fallback,
       eum: record.eum,
     };
@@ -2191,6 +2194,8 @@ function hasMalformedMiddleKoreanBoundary(value: string) {
 function stripPublicCitations(entry: LexiconEntry): LexiconEntry {
   return {
     ...entry,
+    hangul: displayText(entry.hangul),
+    hanja: displayText(entry.hanja),
     middleKorean: entry.middleKorean
       ?.filter((form) => !hasMalformedMiddleKoreanBoundary(form.form))
       .map((form) => ({
@@ -2202,6 +2207,7 @@ function stripPublicCitations(entry: LexiconEntry): LexiconEntry {
     reviewStatus: undefined,
     definitions: entry.definitions.map((definition) => ({
       ...definition,
+      text: displayText(definition.text),
       sourceIds: undefined,
     })),
   };

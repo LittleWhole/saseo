@@ -89,5 +89,9 @@ const { displayAlternates } = createJiti(fileURLToPath(import.meta.url))("../../
 const alt = displayAlternates([{form:"强國", reading:"강국"}], ["强國"], "強國", "강국");
 assert.equal(alt.length, 1);
 assert.equal(alt[0].query, "强國");
-assert(alt[0].labels.includes("強 → 强 · Simplified character"));
+assert(alt[0].labels.includes("強 → 强 (Simplified character)"));
 assert.equal(displayAlternates([{ form: "料理師", reading: "료리사" }], [], "料理師", "요리사")[0].query, "료리사");
+
+for (const spelling of ["3·1 운동", "3.1 운동"]) {
+  assert.equal((await search(spelling)).entries[0]?.hangul, "3.1 운동");
+}
