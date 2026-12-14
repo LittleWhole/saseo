@@ -11,11 +11,11 @@ const TERM_WRAP_STYLE = {
 } satisfies CSSProperties;
 
 function isHanja(text: string) {
-    return /[\u4E00-\u9FFF]/.test(text);
+    return /[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(text);
 }
 
 function hasKoreanScript(text: string) {
-    return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF]/.test(text);
+    return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(text);
 }
 
 function isReadingUnit(text: string) {
@@ -28,8 +28,9 @@ function renderStructuredHeadword(form: string, reading: string) {
     const nodes = [];
     let index = 0;
 
-    while (index < form.length) {
-        const char = form[index];
+    const units = Array.from(form);
+    while (index < units.length) {
+        const char = units[index];
         if (/[\uAC00-\uD7AF]/.test(char)) {
             nodes.push(<span key={`h-${index}`}>{char}</span>);
             readingIndex += 1;
@@ -44,28 +45,11 @@ function renderStructuredHeadword(form: string, reading: string) {
             continue;
         }
 
-        if (/[\u4E00-\u9FFF]/.test(char)) {
-            let hanjaRun = "";
-            const start = index;
-            while (index < form.length && /[\u4E00-\u9FFF]/.test(form[index])) {
-                hanjaRun += form[index];
-                index += 1;
-            }
-            const ruby = readingChars.slice(readingIndex, readingIndex + hanjaRun.length);
-            readingIndex += hanjaRun.length;
-            nodes.push(
-                ...Array.from(hanjaRun).map((hanjaChar, offset) => (
-                    <Ruby
-                        key={`x-${start}-${offset}`}
-                        text={hanjaChar}
-                        ruby={ruby[offset] ?? ""}
-                    />
-                )),
-            );
-            continue;
+        if (isHanja(char)) {
+            nodes.push(<Ruby key={`x-${index}`} text={char} ruby={readingChars[readingIndex++] ?? ""} />);
+        } else {
+            nodes.push(<span key={`o-${index}`}>{char}</span>);
         }
-
-        nodes.push(<span key={`o-${index}`}>{char}</span>);
         index += 1;
     }
 
@@ -88,7 +72,7 @@ function searchHrefForText(text: string) {
     return `/search?q=${encodeURIComponent(text.trim())}`;
 }
 
-const KOREAN_TEXT_PATTERN = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF](?:[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF0-9ㆍ·・-]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF0-9])?/g;
+const KOREAN_TEXT_PATTERN = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF](?:[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF0-9ㆍ·・-]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF0-9])?/gu;
 
 function readingUnitCountForDisplay(text: string) {
     return Array.from(text).filter((char) => isReadingUnit(char) || isHanja(char)).length;

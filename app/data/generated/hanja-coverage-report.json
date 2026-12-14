@@ -8,9 +8,9 @@
           "kind": "koSense",
           "file": "ko-senses.seed.jsonl",
           "description": "Korean/Hanja sense spine records",
-          "records": 7,
+          "records": 6,
           "sources": {
-            "seed": 7
+            "seed": 6
           }
         },
         {
@@ -32,7 +32,7 @@
           }
         }
       ],
-      "koSenseCount": 7,
+      "koSenseCount": 6,
       "englishEntryCount": 3,
       "lexiconEntryCount": 0,
       "hanjaReadingCount": 292457,

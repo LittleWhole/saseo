@@ -145,7 +145,6 @@ type SearchIndex = {
   metadata?: Record<string, unknown>;
   entries: IndexedEntry[];
   byCharacter: Map<string, number[]>;
-  emptyRomaja: number[];
   byLookupKey: Map<string, IndexedEntry[]>;
   mtimeMs: number;
 };
@@ -249,7 +248,7 @@ let cachedHanjaMetadata: HanjaMetadata | null = null;
 let cachedTopikIndex: TopikIndex | null = null;
 let cachedSentenceBankIndex: SentenceBankIndex | null = null;
 
-const HANJA_CHAR = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const HANJA_CHAR = /[\p{Unified_Ideograph}\uF900-\uFAFF]/u;
 const SEARCH_PAGE_SIZE = 100;
 const STRUCTURAL_HYPHENS = /[-‐‑‒–—―]/g;
 const SYNONYM_OF_PATTERN = /^(?:\([^)]+\)\s*)?(?:North Korean\s+)?[Ss]ynonym of\s+(.+?)[.。]?$/;
@@ -549,7 +548,6 @@ function createSearchIndex(lexicon: LexiconFile, mtimeMs: number): SearchIndex {
   });
   const byLookupKey = new Map<string, IndexedEntry[]>();
   const byCharacter = new Map<string, number[]>();
-  const emptyRomaja: number[] = [];
   entries.forEach((entry, index) => {
     const characters = new Set<string>();
     for (const key of entry.prefixKeys) {
@@ -563,12 +561,10 @@ function createSearchIndex(lexicon: LexiconFile, mtimeMs: number): SearchIndex {
       indices.push(index);
       byCharacter.set(char, indices);
     }
-    if (!entry.romaja || !entry.romajaLoose) emptyRomaja.push(index);
   });
 
   return {
     byCharacter,
-    emptyRomaja,
     metadata: lexicon.metadata,
     mtimeMs,
     entries,
@@ -664,32 +660,23 @@ async function loadTopikIndex() {
   return cachedTopikIndex;
 }
 
-function topikCandidateWords(entry: LexiconEntry) {
-  const candidates: string[] = [];
-  addUnique(candidates, [
-    normalizeTopikWord(entry.hangul),
-    ...(entry.searchForms ?? []).map((form) => normalizeTopikWord(form.reading)),
-    ...(entry.alternateForms ?? []).map((form) => normalizeTopikWord(form.reading)),
-    ...entry.definitions.map((definition) => normalizeTopikWord(definition.formOf?.reading)),
-  ]);
-  return candidates;
-}
-
-function topikHanjaCompatible(record: TopikRecord, entry: LexiconEntry) {
-  const recordHanja = hanjaOnly(record.hanja);
-  if (!recordHanja) return true;
-  const entryHanja = hanjaOnly(entry.hanja);
-  if (!entryHanja) return true;
-  if (entryHanja.includes(recordHanja) || recordHanja.includes(entryHanja)) return true;
-  return (entry.searchForms ?? []).some((form) => hanjaOnly(form.form).includes(recordHanja));
-}
-
 function topikBadgeForEntry(entry: LexiconEntry, topikIndex: TopikIndex | null): ProficiencyBadge[] {
   if (!topikIndex) return [];
 
-  const matches = topikCandidateWords(entry)
-    .flatMap((word) => topikIndex.byWord.get(word) ?? [])
-    .filter((record) => topikHanjaCompatible(record, entry))
+  // Match the spelling and reading as a pair. A shared syllable or substring
+  // does not establish that two homographs have the same proficiency level.
+  const forms = [
+    { reading: entry.hangul, form: entry.hanja },
+    ...(entry.alternateHanja ?? []).map((form) => ({ reading: entry.hangul, form })),
+    ...(entry.searchForms ?? []),
+    ...(entry.alternateForms ?? []),
+    ...entry.definitions.flatMap((definition) => definition.formOf ? [definition.formOf] : []),
+  ];
+  const matches = forms.flatMap(({ reading, form }) => {
+    const word = normalizeTopikWord(reading);
+    const hanja = hanjaOnly(form);
+    return (topikIndex.byWord.get(word) ?? []).filter((record) => !record.hanja || record.hanja === hanja);
+  })
     .sort((left, right) => topikLevelRank(left.topikLevel) - topikLevelRank(right.topikLevel));
   const best = matches[0];
   if (!best) return [];
@@ -1335,7 +1322,7 @@ function applyHanjaReplacements(text: string, replacements: HanjaReplacement[]) 
 }
 
 function embeddedHanjaReadingBase(example: SenseExample) {
-  const pattern = /([\u4E00-\u9FFF]+)\(([\uAC00-\uD7AF]+)\)/gu;
+  const pattern = /([\p{Unified_Ideograph}\uF900-\uFAFF]+)\(([\uAC00-\uD7AF]+)\)/gu;
   const replacements: HanjaReplacement[] = [];
   let korean = "";
   let cursor = 0;
@@ -1510,7 +1497,7 @@ function parseSynonymTarget(text: string) {
   const fallbackGloss = body.match(/[“"]([^”"]+)[”"]/)?.[1]?.trim();
   const firstTarget = body.split(",")[0].trim();
   const targetSegment = firstTarget.replace(/\s+\(.+$/, "").trim();
-  const hanjaAnnotated = targetSegment.match(/^(.+?)\(([\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+)\)$/);
+  const hanjaAnnotated = targetSegment.match(/^(.+?)\(([\p{Unified_Ideograph}\uF900-\uFAFF]+)\)$/u);
 
   return {
     form: (hanjaAnnotated?.[1] ?? targetSegment).trim(),
@@ -1716,7 +1703,7 @@ function parseNorthKoreanRedirectTarget(text: string | undefined) {
   if (!match) return null;
 
   const targetSegment = match[1].replace(/\s+\(.+$/, "").trim();
-  const hanjaAnnotated = targetSegment.match(/^(.+?)\s*\(([\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+)\)$/);
+  const hanjaAnnotated = targetSegment.match(/^(.+?)\s*\(([\p{Unified_Ideograph}\uF900-\uFAFF]+)\)$/u);
   return {
     form: (hanjaAnnotated?.[1] ?? targetSegment).trim(),
     hanja: hanjaAnnotated?.[2]?.trim() ?? "",
@@ -2131,7 +2118,7 @@ function compileTerm(value: string) {
   const latinNeedle = compactLatin(value);
   const looseNeedle = loosenRomaja(value);
   const bonus = Math.min(120, Array.from(structuralQuery || query).length * 8);
-  const hasCjkQuery = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7a3]/.test(query);
+  const hasCjkQuery = /[\p{Unified_Ideograph}\uF900-\uFAFF\uac00-\ud7a3]/u.test(query);
   const wildcardQuery = wildcardRegExp(query);
   const structuralWildcardQuery = structuralQuery !== query ? wildcardRegExp(structuralQuery) : null;
   const latinWildcardQuery = /[a-z0-9]/.test(latinNeedle) ? wildcardRegExp(latinNeedle) : null;
@@ -2141,7 +2128,7 @@ function compileTerm(value: string) {
     let score = 0;
     if (entry.prefixKeys.includes(query)) score += 1000;
     if (structuralQuery && structuralQuery !== query && entry.prefixKeys.includes(structuralQuery)) score += 980;
-    if (entry.romaja === latinNeedle || entry.romajaLoose === looseNeedle) score += 920;
+    if (latinNeedle && (entry.romaja === latinNeedle || entry.romajaLoose === looseNeedle)) score += 920;
     if (keyMatchesWildcard(entry.prefixKeys, wildcardQuery)) score += 930;
     if (keyMatchesWildcard(entry.prefixKeys, structuralWildcardQuery)) score += 910;
     if (latinWildcardQuery?.test(entry.romaja) || looseWildcardQuery?.test(entry.romajaLoose)) score += 880;
@@ -2166,7 +2153,7 @@ function candidates(index: SearchIndex, parsed: ParsedSearchQuery, lemmas: strin
   const terms = parsed.termGroups.flat();
   if (!terms.length) return index.entries;
   if (parsed.terms.length > 1 && parsed.phrase) terms.push(parsed.phrase);
-  const ids = new Set(index.emptyRomaja); // Empty Latin needles also score equality.
+  const ids = new Set<number>();
   for (const term of [...terms, ...lemmas]) {
     if (compactLatin(term)) return index.entries;
     let shortest: number[] | undefined;
@@ -2273,7 +2260,6 @@ export async function buildSnapshot() {
     byLookupKey: Array.from(search.byLookupKey, ([key, matches]): [string, number[]] =>
       [key, matches.map((entry) => positions.get(entry)!)]),
     byCharacter: [...search.byCharacter],
-    emptyRomaja: search.emptyRomaja,
     topik: topik && [...topik.byWord],
     sentences: sentences && {
       byTerm: [...sentences.byTerm],
@@ -2295,7 +2281,6 @@ async function loadSnapshot(): Promise<Indexes> {
       entries: data.entries,
       byLookupKey,
       byCharacter: new Map(data.byCharacter),
-      emptyRomaja: data.emptyRomaja,
       mtimeMs: 0,
     },
     data.topik && { byWord: new Map(data.topik), mtimeMs: 0 },

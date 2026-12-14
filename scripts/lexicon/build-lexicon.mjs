@@ -173,7 +173,7 @@ async function loadHanjaReadings() {
   for (const line of content.split(/\r?\n/)) {
     if (!line || line.startsWith("#")) continue;
     const [reading, char] = line.split(":");
-    if (!reading || !char || !/[\u4E00-\u9FFF]/u.test(char)) continue;
+    if (!reading || !char || !/[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(char)) continue;
     const values = readings.get(char) ?? new Set();
     values.add(reading);
     readings.set(char, values);
@@ -197,15 +197,15 @@ async function loadHunmongJahoeMiddleKoreanReadings() {
 }
 
 function isKoreanScript(char) {
-  return /[\uAC00-\uD7AF\u4E00-\u9FFF]/u.test(char);
+  return /[\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(char);
 }
 
 function isHanja(char) {
-  return /[\u4E00-\u9FFF]/u.test(char);
+  return /[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(char);
 }
 
 function isStructuralScriptUnit(char) {
-  return /[\uAC00-\uD7AF\u4E00-\u9FFF0-9]/u.test(char);
+  return /[\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF0-9]/u.test(char);
 }
 
 function compactScript(value) {
@@ -386,7 +386,7 @@ function extractHanjaEtymologyMiddleKoreanForms(entry) {
   }
 
   const text = String(entry.etymology_text ?? "");
-  for (const match of text.matchAll(/Recorded as Middle Korean\s+(?:[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+\/)?([^\s(,]+)(?:\s+\(([^)]+)\))?\s+\(Yale:\s*([^)]+)\)\s+in\s+([^,.]+?)(?:,|\.)/gu)) {
+  for (const match of text.matchAll(/Recorded as Middle Korean\s+(?:[\p{Unified_Ideograph}\uF900-\uFAFF]+\/)?([^\s(,]+)(?:\s+\(([^)]+)\))?\s+\(Yale:\s*([^)]+)\)\s+in\s+([^,.]+?)(?:,|\.)/gu)) {
     const source = match[4]?.includes("Dongguk") || match[4]?.includes("동국정운")
       ? "Dongguk Jeongun"
       : match[4]?.includes("Hunmong") || match[4]?.includes("훈몽자회")
@@ -402,7 +402,7 @@ function buildMiddleKoreanHanjaIndex(entries, hunmongJahoeReadings = []) {
   const byCharacterAndReading = new Map();
 
   for (const entry of entries) {
-    if (entry.lang_code !== "ko" || entry.pos !== "character" || !/^[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$/u.test(entry.word ?? "")) continue;
+    if (entry.lang_code !== "ko" || entry.pos !== "character" || !/^[\p{Unified_Ideograph}\uF900-\uFAFF]$/u.test(entry.word ?? "")) continue;
     const forms = extractHanjaEtymologyMiddleKoreanForms(entry);
     if (!forms.length) continue;
     for (const reading of modernHanjaReadingsFromEntry(entry)) {
@@ -498,7 +498,7 @@ function expandDashPlaceholders(form, hangul) {
 
 function normalizeFormCharacters(value) {
   return Array.from(String(value ?? ""))
-    .filter((char) => /[\uAC00-\uD7AF\u4E00-\u9FFF0-9\s-]/u.test(char))
+    .filter((char) => /[\uAC00-\uD7AF\p{Unified_Ideograph}\uF900-\uFAFF0-9\s-]/u.test(char))
     .join("")
     .replace(/\s+/g, " ")
     .trim();
@@ -558,7 +558,7 @@ function normalizeScriptForms(raw, hangul) {
     .replace(/／/g, "/")
     .trim();
 
-  if (!cleaned || !/[\u4E00-\u9FFF]/u.test(cleaned)) return [];
+  if (!cleaned || !/[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(cleaned)) return [];
 
   return String(raw ?? "")
     .replace(/\^/g, "")
@@ -566,11 +566,11 @@ function normalizeScriptForms(raw, hangul) {
     .trim()
     .split("/")
     .map((part) => {
-      const parenthetical = part.match(/\(([\u4E00-\u9FFF]+)\)/u);
+      const parenthetical = part.match(/\(([\p{Unified_Ideograph}\uF900-\uFAFF]+)\)/u);
       const source = parenthetical?.[1] ?? expandDashPlaceholders(part, hangul);
       return projectReadingStructure(source, hangul);
     })
-    .filter((form) => /[\u4E00-\u9FFF]/u.test(form))
+    .filter((form) => /[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(form))
     .filter(Boolean);
 }
 
@@ -581,10 +581,10 @@ function uniqueValues(values) {
 function extractParentheticalHanjaForms(raw, targetHangul) {
   const value = String(raw ?? "");
   const target = compactHangul(targetHangul);
-  if (!target || !/[\u4E00-\u9FFF]/u.test(value)) return [];
+  if (!target || !/[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(value)) return [];
 
   const forms = [];
-  const pairPattern = /([\uAC00-\uD7AF0-9][\uAC00-\uD7AF0-9\s^·-]*?)\(([\u4E00-\u9FFF0-9\s^·-]+)\)/gu;
+  const pairPattern = /([\uAC00-\uD7AF0-9][\uAC00-\uD7AF0-9\s^·-]*?)\(([\p{Unified_Ideograph}\uF900-\uFAFF0-9\s^·-]+)\)/gu;
   for (const match of value.matchAll(pairPattern)) {
     const hangulBase = compactHangul(match[1]);
     const hanjaBase = projectReadingStructure(match[2], match[1]);
@@ -750,7 +750,7 @@ async function loadWiktionaryAlignedEntries(limit, hanjaReadings, hunmongJahoeRe
       }
     }
     if (definitions.length === 0) continue;
-    const hasExplicitHanja = hanja && /[\u4E00-\u9FFF]/u.test(hanja);
+    const hasExplicitHanja = hanja && /[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(hanja);
     const middleKorean = mergeMiddleKoreanForms(
       extractTemplateMiddleKoreanForms(entry),
       hasExplicitHanja ? composeMiddleKoreanHanjaTerm(hanja, hangul, hanjaMiddleKoreanIndex) : [],
@@ -907,7 +907,7 @@ function parseNorthKoreanRedirectTarget(text) {
 
   const body = match[1].trim();
   const targetSegment = body.replace(/\s+\(.+$/, "").trim();
-  const hanjaAnnotated = targetSegment.match(/^(.+?)\s*\(([\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+)\)$/u);
+  const hanjaAnnotated = targetSegment.match(/^(.+?)\s*\(([\p{Unified_Ideograph}\uF900-\uFAFF]+)\)$/u);
   return {
     hangul: (hanjaAnnotated?.[1] ?? targetSegment).trim(),
     hanja: hanjaAnnotated?.[2]?.trim() ?? "",
@@ -929,7 +929,7 @@ function isRedirectDefinition(definition) {
 
 function getAlternativeHanjaTarget(definitions) {
   for (const definition of definitions ?? []) {
-    const match = definition.text.match(/^Alternative form of\s+([\u4E00-\u9FFF]+)/u);
+    const match = definition.text.match(/^Alternative form of\s+([\p{Unified_Ideograph}\uF900-\uFAFF]+)/u);
     if (!match) continue;
     return match[1];
   }
@@ -937,7 +937,7 @@ function getAlternativeHanjaTarget(definitions) {
 }
 
 function isAlternativeHanjaRedirect(definition) {
-  return /^Alternative form of\s+[\u4E00-\u9FFF]+/u.test(definition.text);
+  return /^Alternative form of\s+[\p{Unified_Ideograph}\uF900-\uFAFF]+/u.test(definition.text);
 }
 
 function mergeNorthKoreanSpellingVariants(entries) {
@@ -1494,7 +1494,7 @@ function structuralIntegrityReport(entries) {
   };
 
   for (const entry of entries) {
-    if (!entry.hanja || entry.hanja === entry.hangul || !/[\u4E00-\u9FFF]/u.test(entry.hanja)) continue;
+    if (!entry.hanja || entry.hanja === entry.hangul || !/[\p{Unified_Ideograph}\uF900-\uFAFF]/u.test(entry.hanja)) continue;
 
     if ((entry.hangul.startsWith("-") && !entry.hanja.startsWith("-")) || (entry.hangul.endsWith("-") && !entry.hanja.endsWith("-"))) {
       issues.affixMarkerMissing.push({ hangul: entry.hangul, hanja: entry.hanja, id: entry.id });

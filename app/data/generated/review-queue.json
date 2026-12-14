@@ -8,9 +8,9 @@
           "kind": "koSense",
           "file": "ko-senses.seed.jsonl",
           "description": "Korean/Hanja sense spine records",
-          "records": 7,
+          "records": 6,
           "sources": {
-            "seed": 7
+            "seed": 6
           }
         },
         {
@@ -32,7 +32,7 @@
           }
         }
       ],
-      "koSenseCount": 7,
+      "koSenseCount": 6,
       "englishEntryCount": 3,
       "lexiconEntryCount": 0,
       "hanjaReadingCount": 292457,
@@ -349,74 +349,6 @@
       ]
     },
     {
-      "id": "review:기사:reporter",
-      "hangul": "기사",
-      "englishGloss": "reporter",
-      "englishSourceId": "seed:kedict-like:gisa",
-      "candidates": [
-        {
-          "hanja": "記者",
-          "koDefinition": "신문, 잡지, 방송 따위에 실을 기사를 취재하여 쓰는 사람.",
-          "enDefinitionHint": "journalist or reporter who writes news articles",
-          "pos": [
-            "Noun"
-          ],
-          "domains": [
-            "media"
-          ],
-          "score": 0.3,
-          "sourceId": "seed:nikl-like:gisa-reporter"
-        },
-        {
-          "hanja": "技士",
-          "koDefinition": "기술 자격을 갖춘 사람이나 기술 분야에서 일하는 사람.",
-          "enDefinitionHint": "engineer, technician, certified technical specialist",
-          "pos": [
-            "Noun"
-          ],
-          "domains": [
-            "occupation"
-          ],
-          "score": 0.282,
-          "sourceId": "seed:nikl-like:gisa-engineer"
-        }
-      ]
-    },
-    {
-      "id": "review:기사:journalist",
-      "hangul": "기사",
-      "englishGloss": "journalist",
-      "englishSourceId": "seed:kedict-like:gisa",
-      "candidates": [
-        {
-          "hanja": "記者",
-          "koDefinition": "신문, 잡지, 방송 따위에 실을 기사를 취재하여 쓰는 사람.",
-          "enDefinitionHint": "journalist or reporter who writes news articles",
-          "pos": [
-            "Noun"
-          ],
-          "domains": [
-            "media"
-          ],
-          "score": 0.3,
-          "sourceId": "seed:nikl-like:gisa-reporter"
-        },
-        {
-          "hanja": "技士",
-          "koDefinition": "기술 자격을 갖춘 사람이나 기술 분야에서 일하는 사람.",
-          "enDefinitionHint": "engineer, technician, certified technical specialist",
-          "pos": [
-            "Noun"
-          ],
-          "domains": [
-            "occupation"
-          ],
-          "score": 0.282,
-          "sourceId": "seed:nikl-like:gisa-engineer"
-        }
-      ]
-    },
-    {
       "id": "review:기사:engineer",
       "hangul": "기사",
       "englishGloss": "engineer",
@@ -434,19 +366,6 @@
           ],
           "score": 0.306,
           "sourceId": "seed:nikl-like:gisa-engineer"
-        },
-        {
-          "hanja": "記者",
-          "koDefinition": "신문, 잡지, 방송 따위에 실을 기사를 취재하여 쓰는 사람.",
-          "enDefinitionHint": "journalist or reporter who writes news articles",
-          "pos": [
-            "Noun"
-          ],
-          "domains": [
-            "media"
-          ],
-          "score": 0.282,
-          "sourceId": "seed:nikl-like:gisa-reporter"
         }
       ]
     },
@@ -468,19 +387,6 @@
           ],
           "score": 0.306,
           "sourceId": "seed:nikl-like:gisa-engineer"
-        },
-        {
-          "hanja": "記者",
-          "koDefinition": "신문, 잡지, 방송 따위에 실을 기사를 취재하여 쓰는 사람.",
-          "enDefinitionHint": "journalist or reporter who writes news articles",
-          "pos": [
-            "Noun"
-          ],
-          "domains": [
-            "media"
-          ],
-          "score": 0.282,
-          "sourceId": "seed:nikl-like:gisa-reporter"
         }
       ]
     },
