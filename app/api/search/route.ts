@@ -145,6 +145,8 @@ type IndexedEntry = LexiconEntry & {
 type SearchIndex = {
   metadata?: Record<string, unknown>;
   entries: IndexedEntry[];
+  byCharacter: Map<string, number[]>;
+  emptyRomaja: number[];
   byLookupKey: Map<string, IndexedEntry[]>;
   mtimeMs: number;
 };
@@ -424,7 +426,7 @@ function wildcardRegExp(value: string | undefined) {
 
 function searchKeyVariants(value: string | undefined) {
   const normalized = normalizeSearchText(value);
-  const structural = normalizeStructuralSearchText(value);
+  const structural = normalized.replace(STRUCTURAL_HYPHENS, "");
   return [normalized, structural].filter((candidate, index, values) => candidate && values.indexOf(candidate) === index);
 }
 
@@ -534,11 +536,11 @@ function createSearchIndex(lexicon: LexiconFile, mtimeMs: number): SearchIndex {
       ...(entry.searchForms ?? []).flatMap((form) => [form.form, form.reading ?? ""]),
       ...entry.definitions.flatMap((definition) => [definition.formOf?.form ?? "", definition.formOf?.reading ?? ""]),
     ];
-    const exactKeys = new Set(exactKeyValues.flatMap(searchKeyVariants));
-    const prefixKeys = exactKeyValues.flatMap(searchKeyVariants);
-    const haystack = [normalizeSearchText(fields.displayText), normalizeStructuralSearchText(fields.displayText)]
-      .filter((candidate, index, values) => candidate && values.indexOf(candidate) === index)
-      .join(" ");
+    const prefixKeys = exactKeyValues.filter(Boolean).flatMap(searchKeyVariants);
+    const exactKeys = new Set(prefixKeys);
+    const text = normalizeSearchText(fields.displayText);
+    const structural = text.replace(STRUCTURAL_HYPHENS, "");
+    const haystack = structural && structural !== text ? text + " " + structural : text;
     return {
       ...entry,
       exactKeys,
@@ -549,33 +551,27 @@ function createSearchIndex(lexicon: LexiconFile, mtimeMs: number): SearchIndex {
     };
   });
   const byLookupKey = new Map<string, IndexedEntry[]>();
-  const indexEntry = (key: string | undefined, entry: IndexedEntry) => {
-    for (const normalized of searchKeyVariants(key)) {
-      const matches = byLookupKey.get(normalized) ?? [];
+  const byCharacter = new Map<string, number[]>();
+  const emptyRomaja: number[] = [];
+  entries.forEach((entry, index) => {
+    const characters = new Set<string>();
+    for (const key of entry.prefixKeys) {
+      const matches = byLookupKey.get(key) ?? [];
       matches.push(entry);
-      byLookupKey.set(normalized, matches);
+      byLookupKey.set(key, matches);
+      for (const char of key) characters.add(char);
     }
-  };
-
-  for (const entry of entries) {
-    indexEntry(entry.hangul, entry);
-    indexEntry(entry.hanja, entry);
-    for (const alternateHanja of entry.alternateHanja ?? []) indexEntry(alternateHanja, entry);
-    for (const alternate of entry.alternateForms ?? []) {
-      indexEntry(alternate.form, entry);
-      indexEntry(alternate.reading, entry);
+    for (const char of characters) {
+      const indices = byCharacter.get(char) ?? [];
+      indices.push(index);
+      byCharacter.set(char, indices);
     }
-    for (const searchForm of entry.searchForms ?? []) {
-      indexEntry(searchForm.form, entry);
-      indexEntry(searchForm.reading, entry);
-    }
-    for (const definition of entry.definitions ?? []) {
-      indexEntry(definition.formOf?.form, entry);
-      indexEntry(definition.formOf?.reading, entry);
-    }
-  }
+    if (!entry.romaja || !entry.romajaLoose) emptyRomaja.push(index);
+  });
 
   return {
+    byCharacter,
+    emptyRomaja,
     metadata: lexicon.metadata,
     mtimeMs,
     entries,
@@ -2062,16 +2058,16 @@ function entryMatchesInflectionLemma(entry: IndexedEntry, lemma: string) {
   });
 }
 
-function hasDirectExactSearchMatch(query: string, entries: IndexedEntry[]) {
-  const variants = searchKeyVariants(query);
-  return entries.some((entry) => {
-    if (!variants.some((variant) => entry.exactKeys.has(variant))) return false;
-    return entry.definitions.some((definition) => !INFLECTED_FORM_GLOSS_PATTERN.test(definition.text));
-  });
+function hasDirectExactSearchMatch(query: string, index: SearchIndex) {
+  return searchKeyVariants(query).some((key) =>
+    index.byLookupKey.get(key)?.some((entry) =>
+      entry.definitions.some((definition) => !INFLECTED_FORM_GLOSS_PATTERN.test(definition.text)),
+    ),
+  );
 }
 
 function resolveInflectionAnalyses(query: string, searchIndex: SearchIndex) {
-  if (hasDirectExactSearchMatch(query, searchIndex.entries)) return [];
+  if (hasDirectExactSearchMatch(query, searchIndex)) return [];
   const analyses: InflectionAnalysis[] = [];
   const byLemma = new Map<string, InflectionAnalysis>();
 
@@ -2132,76 +2128,91 @@ function keyMatchesWildcard(keys: Iterable<string>, pattern: RegExp | null) {
   return false;
 }
 
-function scoreEntry(entry: IndexedEntry, query: string, structuralQuery: string, needle: string, structuralNeedle: string, latinNeedle: string, looseNeedle: string) {
-  let score = 0;
+function compileTerm(value: string) {
+  const query = normalizeSearchText(value);
+  const structuralQuery = query.replace(STRUCTURAL_HYPHENS, "");
+  const latinNeedle = compactLatin(value);
+  const looseNeedle = loosenRomaja(value);
+  const bonus = Math.min(120, Array.from(structuralQuery || query).length * 8);
   const hasCjkQuery = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7a3]/.test(query);
   const wildcardQuery = wildcardRegExp(query);
   const structuralWildcardQuery = structuralQuery !== query ? wildcardRegExp(structuralQuery) : null;
   const latinWildcardQuery = /[a-z0-9]/.test(latinNeedle) ? wildcardRegExp(latinNeedle) : null;
   const looseWildcardQuery = looseNeedle !== latinNeedle && /[a-z0-9]/.test(looseNeedle) ? wildcardRegExp(looseNeedle) : null;
 
-  if (entry.exactKeys.has(query)) score += 1000;
-  if (structuralQuery && structuralQuery !== query && entry.exactKeys.has(structuralQuery)) score += 980;
-  if (entry.romaja === latinNeedle || entry.romajaLoose === looseNeedle) score += 920;
-  if (keyMatchesWildcard(entry.exactKeys, wildcardQuery)) score += 930;
-  if (keyMatchesWildcard(entry.exactKeys, structuralWildcardQuery)) score += 910;
-  if (latinWildcardQuery?.test(entry.romaja) || looseWildcardQuery?.test(entry.romajaLoose)) score += 880;
-  if (entry.prefixKeys.some((key) => key.startsWith(query))) score += 420;
-  if (structuralQuery && structuralQuery !== query && entry.prefixKeys.some((key) => key.startsWith(structuralQuery))) score += 400;
-  if (latinNeedle && entry.romaja.startsWith(latinNeedle)) score += 380;
-  if (looseNeedle && entry.romajaLoose.startsWith(looseNeedle)) score += 360;
-  if (hasCjkQuery && entry.prefixKeys.some((key) => key.includes(query))) score += 260;
-  if (hasCjkQuery && structuralQuery !== query && entry.prefixKeys.some((key) => key.includes(structuralQuery))) score += 240;
-  if (!hasCjkQuery && entry.haystack.includes(needle)) score += 220;
-  if (!hasCjkQuery && structuralNeedle && structuralNeedle !== needle && entry.haystack.includes(structuralNeedle)) score += 200;
-  if (latinNeedle && entry.romaja.includes(latinNeedle)) score += 170;
-  if (looseNeedle && entry.romajaLoose.includes(looseNeedle)) score += 150;
+  return (entry: IndexedEntry) => {
+    let score = 0;
+    if (entry.exactKeys.has(query)) score += 1000;
+    if (structuralQuery && structuralQuery !== query && entry.exactKeys.has(structuralQuery)) score += 980;
+    if (entry.romaja === latinNeedle || entry.romajaLoose === looseNeedle) score += 920;
+    if (keyMatchesWildcard(entry.exactKeys, wildcardQuery)) score += 930;
+    if (keyMatchesWildcard(entry.exactKeys, structuralWildcardQuery)) score += 910;
+    if (latinWildcardQuery?.test(entry.romaja) || looseWildcardQuery?.test(entry.romajaLoose)) score += 880;
+    if (entry.prefixKeys.some((key) => key.startsWith(query))) score += 420;
+    if (structuralQuery && structuralQuery !== query && entry.prefixKeys.some((key) => key.startsWith(structuralQuery))) score += 400;
+    if (latinNeedle && entry.romaja.startsWith(latinNeedle)) score += 380;
+    if (looseNeedle && entry.romajaLoose.startsWith(looseNeedle)) score += 360;
+    if (hasCjkQuery && entry.prefixKeys.some((key) => key.includes(query))) score += 260;
+    if (hasCjkQuery && structuralQuery !== query && entry.prefixKeys.some((key) => key.includes(structuralQuery))) score += 240;
+    if (!hasCjkQuery && entry.haystack.includes(query)) score += 220;
+    if (!hasCjkQuery && structuralQuery && structuralQuery !== query && entry.haystack.includes(structuralQuery)) score += 200;
+    if (latinNeedle && entry.romaja.includes(latinNeedle)) score += 170;
+    if (looseNeedle && entry.romajaLoose.includes(looseNeedle)) score += 150;
 
-  return score > 0 ? score + (entry.confidence ?? 0) : 0;
+    return score > 0 ? score + (entry.confidence ?? 0) + bonus : 0;
+  };
 }
 
-function scoreEntryForQueryValue(entry: IndexedEntry, value: string) {
-  const normalizedQuery = normalizeSearchText(value);
-  const structuralQuery = normalizeStructuralSearchText(value);
-  const score = scoreEntry(
-    entry,
-    normalizedQuery,
-    structuralQuery,
-    normalizedQuery,
-    structuralQuery,
-    compactLatin(value),
-    loosenRomaja(value),
-  );
-  return score > 0 ? score + Math.min(120, Array.from(structuralQuery || normalizedQuery).length * 8) : 0;
-}
-
-function scoreEntryForParsedQuery(entry: IndexedEntry, parsedQuery: ParsedSearchQuery, topikIndex: TopikIndex | null) {
-  if (!entryMatchesFilters(entry, parsedQuery.filters, topikIndex)) return 0;
-
-  if (!parsedQuery.termGroups.length) return 80 + (entry.confidence ?? 0);
-
-  const phraseScore = parsedQuery.terms.length > 1 && parsedQuery.phrase
-    ? scoreEntryForQueryValue(entry, parsedQuery.phrase)
-    : 0;
-  const groupScores = parsedQuery.termGroups.map((group) =>
-    Math.max(...group.map((term) => scoreEntryForQueryValue(entry, term))),
-  );
-
-  let score = 0;
-  if (parsedQuery.requireAllTerms) {
-    if (groupScores.some((groupScore) => groupScore <= 0)) return 0;
-    score = groupScores.reduce((sum, groupScore) => sum + groupScore, 0);
-    if (phraseScore > 0) score += phraseScore + 180;
-  } else {
-    score = Math.max(phraseScore > 0 ? phraseScore + 180 : 0, ...groupScores);
-    const matchedGroups = groupScores.filter((groupScore) => groupScore > 0);
-    if (parsedQuery.terms.length > 1 && matchedGroups.length > 1) {
-      score = Math.max(score, matchedGroups.reduce((sum, groupScore) => sum + groupScore, 0) + 80);
+// A literal CJK match must contain every CJK character of its term in a key.
+// Union the shortest posting per expansion and restore source order for ties.
+function candidates(index: SearchIndex, parsed: ParsedSearchQuery, lemmas: string[]) {
+  const terms = parsed.termGroups.flat();
+  if (!terms.length) return index.entries;
+  if (parsed.terms.length > 1 && parsed.phrase) terms.push(parsed.phrase);
+  const ids = new Set(index.emptyRomaja); // Empty Latin needles also score equality.
+  for (const term of [...terms, ...lemmas]) {
+    if (compactLatin(term)) return index.entries;
+    let shortest: number[] | undefined;
+    for (const char of normalizeSearchText(term)) {
+      if (!isHanjaChar(char) && !isHangulSyllable(char)) continue;
+      const list = index.byCharacter.get(char) ?? [];
+      if (!shortest || list.length < shortest.length) shortest = list;
     }
+    if (!shortest) return index.entries;
+    for (const id of shortest) ids.add(id);
   }
+  return [...ids].sort((a, b) => a - b).map((id) => index.entries[id]);
+}
 
-  if (parsedQuery.filters.length && score > 0) score += parsedQuery.filters.length * 40;
-  return score;
+function compileQuery(parsedQuery: ParsedSearchQuery, topikIndex: TopikIndex | null) {
+  const groups = parsedQuery.termGroups.map((group) => group.map(compileTerm));
+  const phrase = parsedQuery.terms.length > 1 && parsedQuery.phrase ? compileTerm(parsedQuery.phrase) : null;
+  return (entry: IndexedEntry) => {
+    if (!entryMatchesFilters(entry, parsedQuery.filters, topikIndex)) return 0;
+    if (!groups.length) return 80 + (entry.confidence ?? 0);
+    if (!phrase && groups.length === 1 && groups[0].length === 1) {
+      const score = groups[0][0](entry);
+      return score > 0 ? score + parsedQuery.filters.length * 40 : 0;
+    }
+    const phraseScore = phrase?.(entry) ?? 0;
+    const groupScores = groups.map((group) => Math.max(...group.map((score) => score(entry))));
+
+    let score = 0;
+    if (parsedQuery.requireAllTerms) {
+      if (groupScores.some((groupScore) => groupScore <= 0)) return 0;
+      score = groupScores.reduce((sum, groupScore) => sum + groupScore, 0);
+      if (phraseScore > 0) score += phraseScore + 180;
+    } else {
+      score = Math.max(phraseScore > 0 ? phraseScore + 180 : 0, ...groupScores);
+      const matchedGroups = groupScores.filter((groupScore) => groupScore > 0);
+      if (parsedQuery.terms.length > 1 && matchedGroups.length > 1) {
+        score = Math.max(score, matchedGroups.reduce((sum, groupScore) => sum + groupScore, 0) + 80);
+      }
+    }
+
+    if (parsedQuery.filters.length && score > 0) score += parsedQuery.filters.length * 40;
+    return score;
+  };
 }
 
 function toPublicEntry(entry: IndexedEntry): LexiconEntry {
@@ -2250,6 +2261,16 @@ function paginationFor(totalEntries: number, requestedPage: number): SearchPagin
   };
 }
 
+function readIndexes() {
+  return Promise.all([loadSearchIndex(), loadTopikIndex(), loadSentenceBankIndex(), loadHanjaMetadata()]);
+}
+
+// Share cold initialization across concurrent requests, then resume mtime checks.
+let loading: ReturnType<typeof readIndexes> | undefined;
+function loadIndexes() {
+  return loading ??= readIndexes().finally(() => { loading = undefined; });
+}
+
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q")?.trim().normalize("NFC") ?? "";
   const requestedPage = parseSearchPage(request.nextUrl.searchParams.get("page"));
@@ -2263,27 +2284,30 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const searchIndex = await loadSearchIndex();
-    const topikIndex = await loadTopikIndex();
-    const sentenceBankIndex = await loadSentenceBankIndex();
+    const [searchIndex, topikIndex, sentenceBankIndex, hanjaMetadata] = await loadIndexes();
     const parsedQuery = parseSearchQuery(query, searchIndex);
     const hasWildcardTerm = parsedQuery.termGroups.flat().some((groupTerm) => hasWildcard(groupTerm));
     const inflections = parsedQuery.filters.length || parsedQuery.terms.length !== 1 || hasWildcardTerm
       ? []
       : resolveInflectionAnalyses(query, searchIndex);
     const inflectionLemmas = inflections.map((inflection) => inflection.lemma);
+    const scoreQuery = compileQuery(parsedQuery, topikIndex);
+    const boosts = new Map<IndexedEntry, number>();
+    for (const lemma of inflectionLemmas) {
+      const score = compileTerm(lemma);
+      for (const entry of searchIndex.byLookupKey.get(normalizeSearchText(lemma)) ?? []) {
+        if (entryMatchesInflectionLemma(entry, lemma)) {
+          boosts.set(entry, Math.max(boosts.get(entry) ?? 0, score(entry) + 760));
+        }
+      }
+    }
+    const ranked = [];
+    for (const entry of candidates(searchIndex, parsedQuery, inflectionLemmas)) {
+      const score = Math.max(scoreQuery(entry), boosts.get(entry) ?? 0);
+      if (score > 0) ranked.push({ entry, score });
+    }
     const matchedEntries = mergeNorthKoreanRedirectEntries(
-      searchIndex.entries
-        .map((entry) => ({
-          entry,
-          score: Math.max(
-            scoreEntryForParsedQuery(entry, parsedQuery, topikIndex),
-            ...inflectionLemmas.map((lemma) =>
-              entryMatchesInflectionLemma(entry, lemma) ? scoreEntryForQueryValue(entry, lemma) + 760 : 0,
-            ),
-          ),
-        }))
-        .filter((result) => result.score > 0)
+      ranked
         .sort((left, right) => {
           if (left.score !== right.score) return right.score - left.score;
           return (right.entry.confidence ?? 0) - (left.entry.confidence ?? 0);
@@ -2303,10 +2327,13 @@ export async function GET(request: NextRequest) {
       .map((entry) => attachProficiency(entry, topikIndex))
       .map(stripPublicCitations)
       .slice(0, pagination.pageSize);
-    const hanjaMetadata = await loadHanjaMetadata();
+
     const hanjaCharacters = buildHanjaCharacters(query, entries, hanjaMetadata);
 
-    return NextResponse.json({ metadata: {}, entries, hanjaCharacters, inflections, pagination });
+    return NextResponse.json(
+      { metadata: {}, entries, hanjaCharacters, inflections, pagination },
+      { headers: { "Cache-Control": process.env.NODE_ENV === "production" ? "private, max-age=300" : "no-store" } },
+    );
   } catch (error) {
     console.error("Failed to search generated lexicon:", error);
     return NextResponse.json(

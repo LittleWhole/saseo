@@ -12,12 +12,7 @@ import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import { searchDictData } from "./helpers";
 
 type SearchStatus = "idle" | "loading" | "success" | "error";
-const MIN_SEARCH_LOADING_MS = 240;
 const LOCATION_CHANGE_EVENT = "saseo-location-change";
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function searchHrefForValue(value: string) {
   return `/search?q=${encodeURIComponent(value)}`;
@@ -486,7 +481,6 @@ function SearchPageContent() {
     const term = (nextQuery ?? query ?? "").trim();
     if (term) {
       const searchId = latestSearchId.current + 1;
-      const startedAt = performance.now();
       latestSearchId.current = searchId;
       setActiveQuery(term);
       setActivePage(nextPage);
@@ -494,10 +488,6 @@ function SearchPageContent() {
       setError("");
       try {
         const results = await searchDictData(term, nextPage);
-        const elapsed = performance.now() - startedAt;
-        if (elapsed < MIN_SEARCH_LOADING_MS) {
-          await wait(MIN_SEARCH_LOADING_MS - elapsed);
-        }
         if (searchId !== latestSearchId.current) return;
         setEntries(results.entries);
         setHanjaCharacters(results.hanjaCharacters);
@@ -505,10 +495,6 @@ function SearchPageContent() {
         setPagination(results.pagination);
         setStatus("success");
       } catch (searchError) {
-        const elapsed = performance.now() - startedAt;
-        if (elapsed < MIN_SEARCH_LOADING_MS) {
-          await wait(MIN_SEARCH_LOADING_MS - elapsed);
-        }
         if (searchId !== latestSearchId.current) return;
         setEntries([]);
         setHanjaCharacters([]);
@@ -581,7 +567,7 @@ function SearchPageContent() {
             </span>
           </Link>
           <div className="min-w-0 flex-1">
-            <SearchBar searchPage={true} initialQuery={query ?? ""} isSearching={isSearching} />
+            <SearchBar initialQuery={query ?? ""} isSearching={isSearching} />
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
             <SearchDisplayOptions

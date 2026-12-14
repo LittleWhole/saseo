@@ -106,9 +106,7 @@ async function fetchSearch(searchTerm: string, page = 1): Promise<SearchPayload>
   const params = new URLSearchParams({ q: searchTerm });
   if (page > 1) params.set("page", String(page));
 
-  const response = await fetch(`/api/search?${params.toString()}`, {
-    cache: "no-cache",
-  });
+  const response = await fetch(`/api/search?${params.toString()}`);
 
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {

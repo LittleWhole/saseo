@@ -1,4 +1,3 @@
-"use client";
 import { ReportBugLink } from "@/components/report-bug-link";
 import { SearchBar } from "@/components/searchbar";
 import { Ruby } from "@/components/ui/ruby";
@@ -22,7 +21,7 @@ export default function Home() {
           </p>
         </div>
         <div className="w-full max-w-3xl">
-          <SearchBar searchPage={false} customFunction={() => {}}/>
+          <SearchBar />
         </div>
       </div>
     </main>
