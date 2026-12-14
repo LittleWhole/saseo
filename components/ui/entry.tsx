@@ -1,9 +1,13 @@
 "use client";
 
+import { displayAlternates } from "@/lib/alternates";
+import dynamic from "next/dynamic";
 import { Ruby } from "./ruby";
 import { AlternateForm, Definition, MiddleKoreanForm, ProficiencyBadge, SenseExample } from "@/app/search/helpers";
 import { Table2, X } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+
+const History = dynamic(() => import("./history"));
 
 const TERM_WRAP_STYLE = {
     overflowWrap: "anywhere",
@@ -825,39 +829,6 @@ function groupedDefinitionBlocks(definitions: Definition[]) {
     return blocks;
 }
 
-function alternateLabelParts(label: string | undefined) {
-    return String(label ?? "")
-        .split(/\s*,\s*|\s+or\s+/)
-        .map((part) => part.trim().replace(/^or\s+/i, ""))
-        .filter(Boolean);
-}
-
-function mergeAlternatesForDisplay(alternateForms: AlternateForm[], alternateHanja: string[], hanja: string) {
-    const byForm = new Map<string, AlternateForm>();
-    const alternates: AlternateForm[] = [
-        ...alternateForms,
-        ...alternateHanja
-            .filter((alternate) => alternate !== hanja)
-            .map((alternate) => ({ form: alternate })),
-    ];
-
-    for (const alternate of alternates) {
-        const existing = byForm.get(alternate.form);
-        if (!existing) {
-            byForm.set(alternate.form, alternate);
-            continue;
-        }
-
-        byForm.set(alternate.form, {
-            form: existing.form,
-            reading: existing.reading ?? alternate.reading,
-            label: existing.label ?? alternate.label,
-        });
-    }
-
-    return Array.from(byForm.values());
-}
-
 export function Entry({
     hanja,
     hangul,
@@ -887,12 +858,12 @@ export function Entry({
         [conjugationTarget],
     );
     const definitionBlocks = useMemo(() => groupedDefinitionBlocks(definitions), [definitions]);
-    const cleanedAlternates = mergeAlternatesForDisplay(alternateForms, alternateHanja, hanja);
+    const cleanedAlternates = displayAlternates(alternateForms, alternateHanja, hanja, hangul);
     const heuristicStackHeadword = shouldStackHeadword(hanja, hangul);
     const stackHeadword = heuristicStackHeadword || measuredStackHeadword;
     const articleClassName = [
-        "group grid w-full gap-7 rounded-xl border border-stone-800/90 bg-[#171310]/95 p-5 shadow-[0_16px_48px_rgba(0,0,0,0.22)] ring-1 ring-white/[0.03] transition-colors hover:border-stone-700 md:p-7",
-        stackHeadword ? "md:grid-cols-1" : "md:grid-cols-[17rem_1fr]",
+        "group grid w-full gap-4 rounded-xl border border-stone-800/90 bg-surface/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.22)] ring-1 ring-white/[0.03] transition-colors hover:border-stone-700 md:p-5",
+        stackHeadword ? "md:grid-cols-1" : "md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]",
     ].join(" ");
     const headwordClassName = [
         "headword-script text-4xl font-medium leading-tight text-stone-50 md:text-5xl",
@@ -977,14 +948,14 @@ export function Entry({
                         >
                             <span className={hasKoreanScript(form.form) ? "korean-text" : undefined}>{form.form}</span>
                             {form.reading && form.reading !== form.form && (
-                                <span className="korean-text text-sm text-sky-100/70">{form.reading}</span>
+                                <span className="korean-text text-sm text-sky-100">{form.reading}</span>
                             )}
                         </a>
                     ))}
                 </span>
             )}
             {definition.examples.length > 0 && (
-                <div className="mt-4 space-y-3">
+                <div className="mt-2 space-y-2">
                     {definition.examples.map((example, exampleIndex) => renderExample(example, exampleIndex))}
                 </div>
             )}
@@ -997,24 +968,8 @@ export function Entry({
                 <div ref={headwordRef} className={headwordClassName} style={TERM_WRAP_STYLE}>
                     {renderHeadword(hanja, hangul)}
                 </div>
-                {showMiddleKorean && middleKorean.length > 0 && (
-                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-stone-600">
-                        <span className="font-medium text-stone-600">Middle Korean</span>
-                        {middleKorean.map((form) => (
-                            <span
-                                key={`${form.form}-${form.yale ?? ""}`}
-                                className="inline-flex items-baseline gap-1.5 text-stone-500"
-                            >
-                                <span className="middle-korean-text text-sm text-stone-300/80">{form.form}</span>
-                                {form.yale && (
-                                    <span className="text-[0.68rem] text-stone-600">{form.yale}</span>
-                                )}
-                            </span>
-                        ))}
-                    </div>
-                )}
                 {proficiency.length > 0 && (
-                    <div className="mt-5 flex flex-wrap gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2">
                         {proficiency.map((badge) => (
                             <span
                                 key={`${badge.system}-${badge.level}`}
@@ -1026,16 +981,16 @@ export function Entry({
                     </div>
                 )}
                 {cleanedAlternates.length > 0 && (
-                    <div className="mt-6">
-                        <div className="mb-2 text-[0.7rem] font-semibold text-stone-500">
+                    <div className="mt-4">
+                        <div className="mb-2 text-xs font-semibold text-stone-500">
                             Other forms
                         </div>
                         <div className="flex flex-wrap gap-2">
                             {cleanedAlternates.map((alternate) => (
                                 <a
-                                    key={`${alternate.form}-${alternate.reading ?? ""}-${alternate.label ?? ""}`}
-                                    href={searchHref(alternate)}
-                                    className="min-w-0 rounded-lg border border-emerald-300/20 bg-emerald-950/20 px-3.5 py-2.5 text-stone-100 shadow-sm ring-1 ring-white/[0.03]"
+                                    key={`${alternate.form}:${alternate.reading}`}
+                                    href={searchHrefForText(alternate.query)}
+                                    className="min-w-0 max-w-full rounded-lg border border-emerald-300/35 bg-emerald-950/20 px-3 py-2 hover:border-emerald-300 text-stone-100 shadow-sm ring-1 ring-white/[0.03]"
                                 >
                                     <span
                                         className={hasKoreanScript(alternate.form) ? "korean-text term-wrap text-2xl leading-snug" : "term-wrap text-2xl font-medium leading-snug"}
@@ -1043,7 +998,7 @@ export function Entry({
                                     >
                                         {alternate.form}
                                     </span>
-                                    {alternate.reading && (
+                                    {alternate.reading !== alternate.form && (
                                         <span
                                             className="korean-text term-wrap ml-2 align-baseline text-lg text-stone-300"
                                             style={TERM_WRAP_STYLE}
@@ -1051,12 +1006,12 @@ export function Entry({
                                             {alternate.reading}
                                         </span>
                                     )}
-                                    {alternateLabelParts(alternate.label).length > 0 && (
-                                        <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle">
-                                            {alternateLabelParts(alternate.label).map((labelPart) => (
+                                    {alternate.labels.length > 0 && (
+                                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                                            {alternate.labels.map((labelPart) => (
                                                 <span
                                                     key={labelPart}
-                                                    className="whitespace-nowrap rounded-full bg-emerald-300/15 px-2 py-0.5 text-[0.65rem] font-semibold text-emerald-200"
+                                                    className="rounded-md bg-emerald-300/10 px-2 py-0.5 text-xs font-semibold text-emerald-200"
                                                 >
                                                     {labelPart}
                                                 </span>
@@ -1070,11 +1025,11 @@ export function Entry({
                 )}
             </div>
             <div className="min-w-0">
-                <ol className="space-y-5">
+                <ol className="space-y-3">
                     {definitionBlocks.map((block, index) => (
                         <li
                             key={block.kind === "group" ? `${block.label}-${index}` : `${block.definition.text}-${index}`}
-                            className="grid grid-cols-[2rem_1fr] gap-3 text-lg leading-relaxed text-stone-100"
+                            className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 text-lg leading-relaxed text-stone-100"
                         >
                             <div className="flex h-7 w-7 items-center justify-center rounded-full border border-stone-700 bg-stone-950/60 text-sm font-semibold text-stone-400">
                                 {index + 1}
@@ -1105,6 +1060,9 @@ export function Entry({
                     ))}
                 </ol>
             </div>
+            {showMiddleKorean && (
+                <History key={hanja + hangul} hanja={hanja} hangul={hangul} forms={middleKorean} />
+            )}
             {conjugationTarget && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm"
@@ -1114,7 +1072,7 @@ export function Entry({
                     onClick={() => setConjugationTarget(null)}
                 >
                     <div
-                        className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-xl border border-stone-700 bg-[#171310] shadow-2xl ring-1 ring-white/10"
+                        className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-xl border border-stone-700 bg-surface shadow-2xl ring-1 ring-white/10"
                         onClick={(event) => event.stopPropagation()}
                     >
                         <div className="flex items-start justify-between gap-4 border-b border-stone-800 px-5 py-4">
@@ -1143,13 +1101,13 @@ export function Entry({
                                             {section.title}
                                         </h3>
                                         {section.note && (
-                                            <span className="rounded-full border border-stone-700 px-2 py-0.5 text-[0.65rem] font-semibold text-stone-500">
+                                            <span className="rounded-full border border-stone-700 px-2 py-0.5 text-xs font-semibold text-stone-500">
                                                 {section.note}
                                             </span>
                                         )}
                                     </div>
                                     <table className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-lg border border-stone-800 text-left text-sm">
-                                        <thead className="bg-stone-950/50 text-[0.68rem] text-stone-500">
+                                        <thead className="bg-stone-950/50 text-xs text-stone-500">
                                             <tr>
                                                 <th className="w-32 border-b border-stone-800 px-3 py-3 font-semibold">Form</th>
                                                 {REGISTER_COLUMNS.map((column) => (
@@ -1181,7 +1139,7 @@ export function Entry({
                                                                 <div className="text-stone-600">-</div>
                                                             )}
                                                             {conjugationCell.note && (
-                                                                <div className="mt-2 text-[0.65rem] text-stone-600">
+                                                                <div className="mt-2 text-xs text-stone-600">
                                                                     {conjugationCell.note}
                                                                 </div>
                                                             )}
@@ -1200,13 +1158,13 @@ export function Entry({
                                             {section.title}
                                         </h3>
                                         {section.note && (
-                                            <span className="rounded-full border border-stone-700 px-2 py-0.5 text-[0.65rem] font-semibold text-stone-500">
+                                            <span className="rounded-full border border-stone-700 px-2 py-0.5 text-xs font-semibold text-stone-500">
                                                 {section.note}
                                             </span>
                                         )}
                                     </div>
                                     <table className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-lg border border-stone-800 text-left text-sm">
-                                        <thead className="bg-stone-950/50 text-[0.68rem] text-stone-500">
+                                        <thead className="bg-stone-950/50 text-xs text-stone-500">
                                             <tr>
                                                 <th className="w-56 border-b border-stone-800 px-3 py-3 font-semibold">Form</th>
                                                 <th className="border-b border-stone-800 px-3 py-3 font-semibold">Conjugation</th>
@@ -1223,7 +1181,7 @@ export function Entry({
                                                             {tableRow.form}
                                                         </div>
                                                         {tableRow.note && (
-                                                            <div className="mt-2 text-[0.65rem] text-stone-600">
+                                                            <div className="mt-2 text-xs text-stone-600">
                                                                 {tableRow.note}
                                                             </div>
                                                         )}

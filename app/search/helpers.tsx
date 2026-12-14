@@ -13,6 +13,7 @@ export type SearchResult = {
 export type MiddleKoreanForm = {
   form: string;
   yale?: string;
+  source?: string[];
 };
 
 export type AlternateForm = {
@@ -52,6 +53,9 @@ export type HanjaCharacter = {
   meanings: string[];
   hun: string[];
   eum: string[];
+  hunByEum?: Record<string, string[]>;
+  notes?: string[];
+  fallback?: boolean;
 };
 
 export type InflectionAnalysis = {

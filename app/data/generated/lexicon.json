@@ -359176,9 +359176,7 @@
       "id": "wiktionary:방위:方位:22881",
       "hangul": "방위",
       "hanja": "方位",
-      "alternateHanja": [
-        "防衛"
-      ],
+      "alternateHanja": [],
       "definitions": [
         {
           "text": "bearing (point of the compass), direction",
@@ -359191,7 +359189,21 @@
             "wiktionary:en-방위-ko-noun--9drGtrW"
           ],
           "confidence": 0.86
-        },
+        }
+      ],
+      "provenance": [
+        "wiktionary"
+      ],
+      "confidence": 0.86,
+      "reviewStatus": "trusted-source",
+      "alternateForms": []
+    },
+    {
+      "id": "wiktionary:방위:防衛:22881",
+      "hangul": "방위",
+      "hanja": "防衛",
+      "alternateHanja": [],
+      "definitions": [
         {
           "text": "defense",
           "pos": [
@@ -392227,9 +392239,7 @@
       "id": "wiktionary:봉:封:5866",
       "hangul": "봉",
       "hanja": "封",
-      "alternateHanja": [
-        "鳳"
-      ],
+      "alternateHanja": [],
       "definitions": [
         {
           "text": "A small paper bag or envelope",
@@ -392242,7 +392252,21 @@
             "wiktionary:en-봉-ko-noun-iVurm8i5"
           ],
           "confidence": 0.86
-        },
+        }
+      ],
+      "provenance": [
+        "wiktionary"
+      ],
+      "confidence": 0.86,
+      "reviewStatus": "trusted-source",
+      "alternateForms": []
+    },
+    {
+      "id": "wiktionary:봉:鳳:5866",
+      "hangul": "봉",
+      "hanja": "鳳",
+      "alternateHanja": [],
+      "definitions": [
         {
           "text": "An East Asian phoenix",
           "pos": [
@@ -557510,9 +557534,7 @@
       "id": "wiktionary:아주:亞洲:1450",
       "hangul": "아주",
       "hanja": "亞洲",
-      "alternateHanja": [
-        "阿洲"
-      ],
+      "alternateHanja": [],
       "middleKorean": [
         {
           "form": "ᅙᅡᆼ〮쥬",
@@ -557535,7 +557557,21 @@
             "wiktionary:en-아주-ko-name-esAuwch0"
           ],
           "confidence": 0.86
-        },
+        }
+      ],
+      "provenance": [
+        "wiktionary"
+      ],
+      "confidence": 0.86,
+      "reviewStatus": "trusted-source",
+      "alternateForms": []
+    },
+    {
+      "id": "wiktionary:아주:阿洲:1450",
+      "hangul": "아주",
+      "hanja": "阿洲",
+      "alternateHanja": [],
+      "definitions": [
         {
           "text": "Africa",
           "pos": [
@@ -801462,9 +801498,7 @@
       "id": "wiktionary:찬:讚:10298",
       "hangul": "찬",
       "hanja": "讚",
-      "alternateHanja": [
-        "贊"
-      ],
+      "alternateHanja": [],
       "middleKorean": [
         {
           "form": "찬〯",
@@ -801487,7 +801521,21 @@
             "wiktionary:en-찬-ko-noun-FU12O2ol"
           ],
           "confidence": 0.86
-        },
+        }
+      ],
+      "provenance": [
+        "wiktionary"
+      ],
+      "confidence": 0.86,
+      "reviewStatus": "trusted-source",
+      "alternateForms": []
+    },
+    {
+      "id": "wiktionary:찬:贊:10298",
+      "hangul": "찬",
+      "hanja": "贊",
+      "alternateHanja": [],
+      "definitions": [
         {
           "text": "praise",
           "pos": [
@@ -857986,9 +858034,7 @@
       "id": "wiktionary:탄:炭:5975",
       "hangul": "탄",
       "hanja": "炭",
-      "alternateHanja": [
-        "彈"
-      ],
+      "alternateHanja": [],
       "middleKorean": [
         {
           "form": "탄〯",
@@ -858023,7 +858069,21 @@
             "wiktionary:en-탄-ko-noun-pbP1AB45"
           ],
           "confidence": 0.86
-        },
+        }
+      ],
+      "provenance": [
+        "wiktionary"
+      ],
+      "confidence": 0.86,
+      "reviewStatus": "trusted-source",
+      "alternateForms": []
+    },
+    {
+      "id": "wiktionary:탄:彈:5975",
+      "hangul": "탄",
+      "hanja": "彈",
+      "alternateHanja": [],
+      "definitions": [
         {
           "text": "ordnance",
           "pos": [

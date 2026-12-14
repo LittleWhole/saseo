@@ -30,7 +30,7 @@ export function SearchBar({ initialQuery = "", isSearching = false }: SearchBarP
           <Input
             type="text"
             placeholder="Search Korean, Hanja, Romaja, or English..."
-            className="h-12 rounded-full border-0 bg-transparent pl-11 pr-4 text-base text-stone-100 placeholder:text-stone-500 focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="h-11 rounded-full border-0 bg-transparent pl-11 pr-4 text-base text-stone-100 placeholder:text-stone-500 focus-visible:ring-0 focus-visible:ring-offset-0"
             key={initialQuery}
             name="q"
             aria-label="Dictionary search"
@@ -42,7 +42,7 @@ export function SearchBar({ initialQuery = "", isSearching = false }: SearchBarP
         </div>
         <Button
           type="submit"
-          className="h-12 flex-shrink rounded-full bg-emerald-300 px-5 text-sm font-semibold text-stone-950 shadow-[0_10px_25px_rgba(110,231,183,0.22)] hover:bg-emerald-200"
+          className="h-11 flex-shrink rounded-full bg-emerald-300 px-3 text-sm font-semibold text-stone-950 shadow-[0_10px_25px_rgba(110,231,183,0.22)] hover:bg-emerald-200"
           aria-busy={isSearching}
         >
           {isSearching ? (

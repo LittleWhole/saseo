@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: "Saseo Noto Sans CJK KR";
-  src: url("./fonts/NotoSansCJKkr-Regular.otf") format("opentype");
+  src: url("./fonts/Saseo-Hangul.otf") format("opentype");
   font-display: swap;
   font-style: normal;
   font-weight: 400;
@@ -71,7 +71,7 @@ body {
 }
 
 :where(.ruby-headword rt) {
-  color: #a8a29e;
+  color: #d6d3d1;
   font-size: 0.46em;
   font-weight: var(--font-korean-weight);
   letter-spacing: 0;
@@ -164,4 +164,79 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+:root {
+  --canvas: 13 11 9;
+  --surface: 23 19 16;
+  --stone-50: 250 250 249;
+  --stone-100: 245 245 244;
+  --stone-200: 231 229 228;
+  --stone-300: 214 211 209;
+  --stone-400: 192 186 181;
+  --stone-500: 180 173 168;
+  --stone-600: 174 167 162;
+  --stone-700: 126 118 111;
+  --stone-800: 41 37 36;
+  --stone-900: 28 25 23;
+  --stone-950: 12 10 9;
+  --emerald-100: 209 250 229;
+  --emerald-200: 167 243 208;
+  --emerald-300: 110 231 183;
+  --emerald-950: 2 44 34;
+  --sky-100: 224 242 254;
+  --sky-200: 186 230 253;
+  --sky-300: 125 211 252;
+  --sky-400: 56 189 248;
+  --red-200: 254 202 202;
+  --red-950: 69 10 10;
+}
+
+:root[data-theme="light"] {
+  --canvas: 248 247 243;
+  --surface: 255 255 255;
+  --stone-50: 12 10 9;
+  --stone-100: 28 25 23;
+  --stone-200: 41 37 36;
+  --stone-300: 68 64 60;
+  --stone-400: 87 83 78;
+  --stone-500: 87 83 78;
+  --stone-600: 74 70 65;
+  --stone-700: 117 110 104;
+  --stone-800: 214 211 209;
+  --stone-900: 245 245 244;
+  --stone-950: 250 250 249;
+  --emerald-100: 6 78 59;
+  --emerald-200: 6 95 70;
+  --emerald-300: 4 102 76;
+  --emerald-950: 209 250 229;
+  --sky-100: 12 74 110;
+  --sky-200: 7 89 133;
+  --sky-300: 3 105 161;
+  --sky-400: 2 132 199;
+  --red-200: 153 27 27;
+  --red-950: 254 226 226;
+}
+
+.theme-moon, [data-theme="light"] .theme-sun { display: none; }
+[data-theme="light"] .theme-moon { display: block; }
+[data-theme="light"] .ruby-headword rt { color: #57534e; }
+[data-theme="light"] .shadow-2xl,
+[data-theme="light"] [class*="shadow-["] { --tw-shadow: 0 3px 12px rgb(28 25 23 / 0.06); }
+
+/* Keep focus visible on keyboard controls, even inside the sticky header. */
+main :is(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid rgb(var(--emerald-300));
+  outline-offset: 2px;
+}
+main :is(a, button, input, [tabindex]) {
+  scroll-margin-top: 9rem;
+}
+main input::placeholder { color: rgb(var(--stone-500)); opacity: 1; }
+main button[role="switch"][aria-checked="true"] > span:last-child {
+  background-color: #047857 !important;
+}
+main button[role="switch"] > span:last-child { border: 1px solid rgb(var(--stone-500)); }
+@media (prefers-reduced-motion: reduce) {
+  main *, main *::before, main *::after { transition: none !important; animation: none !important; }
 }

@@ -19,7 +19,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try {
+          if (localStorage.getItem("saseo-theme") === "light") document.documentElement.dataset.theme = "light";
+        } catch {}` }} />
+      </head>
       <body
         className={`${geistSans.variable} antialiased`}
       >

@@ -38,7 +38,7 @@ const PRODUCTIVE_FORM_FOLDING_RULES = [
   { suffix: "히", hanjaSuffix: "히", alternateLabel: "hi form" },
 ];
 
-const DUEUM_CANONICAL_LABEL = "North Korea, Yanbian, or archaic";
+const DUEUM_CANONICAL_LABEL = "Possible reading";
 const DUEUM_IOTIZED_JUNG_INDEXES = new Set([2, 3, 6, 7, 12, 17, 20]);
 const MIXED_SCRIPT_FORM_OF_PATTERN = /^Hanja-Hangul mixed script form of\b/u;
 
@@ -705,6 +705,20 @@ function publicGlossDiscriminator(rawGloss, normalizedGloss) {
   return lexicalQualifiers.length ? lexicalQualifiers.join("; ") : undefined;
 }
 
+// A single Wiktionary record can contain separate numbered homophones.
+// Keep the glosses with the head that licensed them, e.g. 方位 vs 防衛.
+function splitNumberedHeads(entry) {
+  const forms = (entry.forms ?? []).filter(form => form.head_nr && form.tags?.includes("hanja"));
+  const heads = new Set(forms.map(form => form.head_nr));
+  if (heads.size < 2 || entry.senses?.some(sense => !heads.has(sense.head_nr))) return [entry];
+  return Array.from(heads, number => ({
+    ...entry,
+    head_templates: [],
+    forms: forms.filter(form => form.head_nr === number),
+    senses: (entry.senses ?? []).filter(sense => sense.head_nr === number),
+  }));
+}
+
 async function loadWiktionaryAlignedEntries(limit, hanjaReadings, hunmongJahoeReadings = []) {
   const dictPath = path.join(root, "app", "data", "dict.json");
   if (!existsSync(dictPath)) return [];
@@ -720,7 +734,7 @@ async function loadWiktionaryAlignedEntries(limit, hanjaReadings, hunmongJahoeRe
   const parsed = JSON.parse(chunks.join(""));
   const hanjaMiddleKoreanIndex = buildMiddleKoreanHanjaIndex(parsed, hunmongJahoeReadings);
   const results = [];
-  for (const entry of parsed) {
+  for (const entry of parsed.flatMap(splitNumberedHeads)) {
     if (Number.isFinite(limit) && results.length >= limit) break;
     if (entry.lang_code !== "ko" || entry.pos === "character" || entry.pos === "syllable") continue;
     const hangul = hangulFromWiktionaryEntry(entry);
@@ -959,7 +973,7 @@ function mergeNorthKoreanSpellingVariants(entries) {
     const alternate = {
       form: entry.hanja && entry.hanja !== entry.hangul ? entry.hanja : entry.hangul,
       reading: entry.hangul,
-      label: DUEUM_CANONICAL_LABEL,
+      label: "North Korean standard",
     };
 
     if (targetEntry) {

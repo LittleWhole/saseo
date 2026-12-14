@@ -1,6 +1,10 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
+function palette(name: string, shades: number[]) {
+  return Object.fromEntries(shades.map(shade => [shade, `rgb(var(--${name}-${shade}) / <alpha-value>)`]));
+}
+
 const config: Config = {
     darkMode: ["class"],
     content: [
@@ -11,6 +15,12 @@ const config: Config = {
   theme: {
   	extend: {
   		colors: {
+        canvas: "rgb(var(--canvas) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
+        stone: palette("stone", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
+        emerald: palette("emerald", [100, 200, 300, 950]),
+        sky: palette("sky", [100, 200, 300, 400]),
+        red: palette("red", [200, 950]),
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

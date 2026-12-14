@@ -1,3 +1,4 @@
+import { addTableReading, finalizeReadings, type ReadingData } from "./eumhun";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import type { NextRequest } from "next/server";
@@ -65,12 +66,10 @@ type LexiconFile = {
   entries: LexiconEntry[];
 };
 
-type HanjaCharacter = {
+type HanjaCharacter = ReadingData & {
   character: string;
   meanings: string[];
-  hun: string[];
-  eum: string[];
-  sources: string[];
+  fallback?: boolean;
 };
 
 type HanjaMetadata = {
@@ -321,34 +320,13 @@ function emptyHanjaCharacter(character: string): HanjaCharacter {
   return {
     character,
     meanings: [],
-    hun: [],
     eum: [],
-    sources: [],
+    fallback: true,
   };
 }
 
 function hanjaCharsFromText(value: string | undefined) {
   return Array.from(String(value ?? "")).filter(isHanjaChar);
-}
-
-function stripTrailingEumToken(value: string, reading: string) {
-  if (value.endsWith(reading) && value.length > reading.length) return value.slice(0, -reading.length).trim();
-  const match = value.match(/^(.+?)\s+([\uac00-\ud7a3]{1,2})$/);
-  if (!match) return value;
-  return match[1].trim();
-}
-
-function parseHunGloss(gloss: string, reading: string) {
-  return gloss
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => {
-      const pieces = part.split(/\s+/).filter(Boolean);
-      if (pieces.at(-1) === reading && pieces.length > 1) return pieces.slice(0, -1).join(" ");
-      return stripTrailingEumToken(part, reading);
-    })
-    .filter(Boolean);
 }
 
 function splitUnihanDefinition(value: string | string[] | undefined) {
@@ -600,9 +578,7 @@ async function loadHanjaMetadata() {
       if (!reading || !form || Array.from(form).length !== 1 || !isHanjaChar(form)) continue;
 
       const record = byChar.get(form) ?? emptyHanjaCharacter(form);
-      addUnique(record.eum, [reading]);
-      addUnique(record.hun, parseHunGloss(glossParts.join(":").trim(), reading));
-      addUnique(record.sources, ["hanja-table"]);
+      addTableReading(record, form, reading, glossParts.join(":"));
       byChar.set(form, record);
     }
   }
@@ -619,13 +595,13 @@ async function loadHanjaMetadata() {
       addUnique(record.meanings, meanings);
       if (hangulReadings.length) {
         record.eum = hangulReadings;
-        addUnique(record.sources, ["unihan-khangul"]);
+        record.fallback = false;
       }
-      if (meanings.length) addUnique(record.sources, ["unihan"]);
       byChar.set(character, record);
     }
   }
 
+  for (const [character, record] of byChar) finalizeReadings(character, record);
   cachedHanjaMetadata = { byChar, cacheKey };
   return cachedHanjaMetadata;
 }
@@ -1774,7 +1750,7 @@ function mergeNorthKoreanRedirectEntries(entries: LexiconEntry[], lookup: Map<st
     const alternate = {
       form: entry.hanja && entry.hanja !== entry.hangul ? entry.hanja : entry.hangul,
       reading: entry.hangul,
-      label: "North Korea, Yanbian, or archaic",
+      label: "North Korean standard",
     };
     const transferableDefinitions = entry.definitions.filter((definition) => !isNorthKoreanRedirectDefinition(definition));
 
@@ -2098,7 +2074,10 @@ function buildHanjaCharacters(query: string, entries: LexiconEntry[], metadata: 
     return {
       character: record.character,
       meanings: record.meanings,
-      hun: record.hun,
+      hun: [...new Set(Object.values(record.hunByEum ?? {}).flat())],
+      hunByEum: record.hunByEum,
+      notes: record.notes,
+      fallback: record.eum.length > 0 && record.fallback,
       eum: record.eum,
     };
   });
@@ -2217,6 +2196,7 @@ function stripPublicCitations(entry: LexiconEntry): LexiconEntry {
       .map((form) => ({
         form: form.form,
         yale: form.yale,
+        source: form.source,
       })),
     provenance: undefined,
     reviewStatus: undefined,

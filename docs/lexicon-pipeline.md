@@ -145,32 +145,53 @@ hyphenless variants, so a query like `겠` finds the displayed infix `-겠-`.
 
 ## Middle Korean Forms
 
-Entries may carry optional `middleKorean` forms. These are displayed near the
-headword only when the source evidence is explicit enough; otherwise the field
-is omitted.
+Enable **Middle Korean** under Display options. The comparison table loads
+on demand. It distinguishes dated word forms from character readings.
+A blank cell (—) means no matching reading was found in that source.
+Selecting one cell per column gives a possible written combination. Even
+a complete row does not prove the word existed then or establish its spoken
+pronunciation. The table preserves tone marks and displays Yale only when
+the source supplies it.
 
-The pipeline keeps `app/data/generated/hunmong-jahoe-readings.json` as the
-primary Hanja-reading table for Middle Korean composition. Refresh it with
-`npm run lexicon:import:hunmong`; the importer reads the Korean Wikisource
-transcription of `訓蒙字會` section pages and stores one historical
-Sino-Korean reading per Hanja/modern-reading pair.
+The importer matches a historical syllable by both Hanja and modern reading.
+It skips ambiguous character entries, rejects malformed syllables, and
+keeps source-specific alternatives. Dated word rows match a modern headword
+and historical spelling in the repository's Korean Wiktionary export.
+Unknown dates remain blank. Legacy composed fields in lexicon.json do not
+serve as attestations of complete Hanja words.
 
-The Wiktionary importer then mines two conservative evidence paths:
+The [Hunminjeongeum Eonhae transcription](https://ko.wikisource.org/wiki/훈민정음언해)
+supplies a selection of annotated readings from the opening text. The 1459
+date refers to the [surviving Worin Seokbo edition](https://encykorea.aks.ac.kr/Article/E0065806).
+The Haerye is a separate 1446 work. The 1527 Hunmong Jahoe references in
+the export are distinct from the [Wikisource transcription](https://ko.wikisource.org/wiki/훈몽자회)
+based on a 1613 edition. Other dates follow the citations in the export.
 
-- term-level etymology templates such as `ko-etym-native`, direct `okm`
-  inheritance, and adjacent `okm-l`/`okm-inline` templates that explicitly mark
-  a Middle Korean source form;
-- Hanja character etymologies with historical-reading templates such as
-  `hanja-hunmong`, `hanja-dongguk`, or structured `hanja-ety` fields. For Hanja
-  compounds, the builder composes a Middle Korean spelling only when every Hanja
-  character has a historically sourced reading matching the entry's modern
-  Hangul reading.
+To refresh the supplementary indexes, fetch the actual Git LFS file
+`app/data/dict.jsonl` and run these commands from the repository root.
+The optional paths can point to a separate local copy of the same export.
 
-Preferred Hanja reading sources are direct Wikisource `訓蒙字會` readings when
-available, with Wiktionary's structured Hunmong/Dongguk character etymologies
-as corroboration and fallback. Source labels stay in the generated data for
-auditing, but `/api/search` strips them before returning the public response so
-entry cards show only the form and Yale romanization.
+```sh
+node scripts/lexicon/import-history.mjs app/data/dict.jsonl
+node scripts/lexicon/import-regional.mjs app/data/dict.jsonl
+unzip -p Unihan.zip Unihan_Variants.txt | node scripts/lexicon/import-variants.mjs
+node scripts/lexicon/audit-hanja.mjs
+npm run build
+NODE_ENV=production node scripts/lexicon/audit-hanja.mjs
+```
+
+The history importer also extracts modern eumhun pairs for sidebar gaps.
+The alternate-form index keeps directional relationships only for existing
+spellings, using [Unicode 18 Unihan](https://www.unicode.org/reports/tr38/)
+and the license in `app/data/sources/UNICODE-LICENSE.txt`. A character-level
+relationship does not imply that the two words are interchangeable in every
+context. Only explicit North Korean redirects receive a regional label.
+
+The dictionary extracts derive from [English Wiktionary](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)
+contributors via the repository export, with formatting and filtering by
+Saseo. See [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The bundled Saseo Hangul font is a Hangul subset of Noto Sans CJK KR with
+all layout features retained. See `app/fonts/OFL.txt`.
 
 ## Search Query Language
 
@@ -319,12 +340,18 @@ Search responses include a `hanjaCharacters` side payload for the Hanja sidebar
 on `/search`. The payload is derived from the query and the returned entries'
 mixed-script lemmas, alternate forms, and productive-form annotations.
 
-Eum readings prefer Unicode Unihan `kHangul` records from
-`app/data/generated/unihan-readings.json`. English meanings also come from the
-same compact Unihan export via `kDefinition`. Hun glosses come from the local
-Korean Hanja table at `app/data/hanja.txt`, because Unihan does not carry Korean
-훈 glosses. If a character has no `kHangul` record, the sidebar falls back to
-the local table's eum reading and labels it as a fallback.
+The sidebar uses Unihan `kHangul` and `kDefinition`. It labels local
+fallback readings. The API retains the old `hun` and `eum` arrays and adds
+`hunByEum` to preserve the pairing from the source rows. Variant notes are
+separate from glosses. The parser recognizes word-initial alternatives and
+does not strip arbitrary final words. Reviewed common study glosses take
+precedence over noisy table entries. Examples include
+[金](https://en.wiktionary.org/wiki/金#Korean),
+[樂](https://en.wiktionary.org/wiki/樂#Korean),
+[北](https://en.wiktionary.org/wiki/北#Korean) and
+[行](https://en.wiktionary.org/wiki/行#Korean).
+The study glosses are selective. An unpaired reading stays unglossed unless
+a dictionary record supplies its own gloss.
 
 Naver Hanja Dictionary is useful for manual spot checks, but Naver's official
 OpenAPI list does not expose a public Hanja dictionary endpoint. Do not make the

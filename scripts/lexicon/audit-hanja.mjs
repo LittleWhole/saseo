@@ -58,3 +58,36 @@ assert(homophones.find((entry) => entry.hanja === "記者")?.proficiency?.length
 assert(!homophones.find((entry) => entry.hanja === "기자")?.proficiency?.length);
 assert((await search("기사")).entries.some((entry) => entry.hanja === "記事"));
 assert((await search("𠃗")).hanjaCharacters[0].eum.includes("울"));
+
+// A gloss must stay with the reading indicated by the source row.
+const panel = (await search("金樂北邯泌妵謌校女茶乾")).hanjaCharacters;
+const glosses = Object.fromEntries(panel.map(char => [char.character, char.hunByEum]));
+assert.deepEqual(glosses.金, { 금: ["쇠"], 김: ["사람의 성"] });
+assert.deepEqual(glosses.北, { 북: ["북녘"], 배: ["달아날"] });
+assert.deepEqual(glosses.樂.요, ["좋아할"]);
+assert.deepEqual(glosses.女.여, ["계집"]);
+assert.deepEqual(glosses.茶.차, ["차"]);
+assert.deepEqual(glosses.校.교, ["학교"]);
+assert(glosses.妵.주.includes("사람 이름"));
+assert(glosses.邯.감.includes("조나라 서울"));
+assert(glosses.泌.필.includes("졸졸흐르는 모양"));
+assert(!glosses.乾.간);
+assert(panel.find(c => c.character === "謌").notes.includes("歌와 同字"));
+
+for (const [first, second] of [["方位", "防衛"], ["亞洲", "阿洲"], ["封", "鳳"], ["炭", "彈"], ["讚", "贊"]]) {
+  const a = entries.find(e => e.hanja === first);
+  const b = entries.find(e => e.hanja === second);
+  assert(a && b && a.hangul === b.hangul);
+  assert(!a.alternateHanja.includes(second));
+}
+const history = JSON.parse(await read("generated/history.json"));
+assert.equal(history.sources["Hunminjeongeum Eonhae"], 1459);
+assert.deepEqual(history.words["사람|사〯ᄅᆞᆷ"], [["Hunminjeongeum Haerye", 1446]]);
+assert.equal(history.characters["學학"]["Dongguk Jeongun"]["ᅘᅡᆨ〮"], "hhák");
+assert.equal(history.characters["校교"]["Hunmong Jahoe"]["교〯"], "kyǒ");
+const { displayAlternates } = createJiti(fileURLToPath(import.meta.url))("../../lib/alternates.ts");
+const alt = displayAlternates([{form:"强國", reading:"강국"}], ["强國"], "強國", "강국");
+assert.equal(alt.length, 1);
+assert.equal(alt[0].query, "强國");
+assert(alt[0].labels.includes("強 → 强 · Simplified character"));
+assert.equal(displayAlternates([{ form: "料理師", reading: "료리사" }], [], "料理師", "요리사")[0].query, "료리사");

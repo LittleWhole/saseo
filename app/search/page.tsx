@@ -1,4 +1,5 @@
 "use client";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { ReportBugLink } from "@/components/report-bug-link";
 import { SearchBar } from "@/components/searchbar";
 import { Entry } from "@/components/ui/entry";
@@ -87,32 +88,65 @@ function subscribeToLocationSearch(onStoreChange: () => void) {
   };
 }
 
-function ReadingRow({ label, values }: Readonly<{ label: string; values: string[] }>) {
+function ReadingLinks({ values }: Readonly<{ values: string[] }>) {
   return (
-    <div className="grid grid-cols-[3.25rem_1fr] gap-3 text-sm">
-      <dt className="font-semibold text-stone-500">{label}</dt>
-      <dd className="flex flex-wrap gap-2 text-stone-200">
-        {values.length ? (
-          values.map((value) => (
-            <a
-              key={value}
-              href={searchHrefForValue(value)}
-              className="korean-text rounded-md border border-stone-700/80 bg-stone-900/70 px-2 py-1 transition-colors hover:border-emerald-300/45 hover:bg-emerald-300/10 hover:text-emerald-100"
-            >
-              {value}
-            </a>
-          ))
-        ) : (
-          <span className="text-stone-500">No reading listed</span>
-        )}
-      </dd>
+    <div className="flex flex-wrap gap-1.5">
+      {values.map((value) => (
+        <a
+          key={value}
+          lang="ko"
+          href={searchHrefForValue(value)}
+          className="korean-text inline-flex min-h-8 items-center rounded-md border border-stone-700/80 bg-stone-900/70 px-2 py-1 text-stone-200 transition-colors hover:border-emerald-300/45 hover:bg-emerald-300/10 hover:text-emerald-100"
+        >
+          {value}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function EumhunTable({ character }: Readonly<{ character: HanjaCharacter }>) {
+  // Coalesce variants only when all their glosses agree.
+  const rows = new Map<string, { hun: string[]; eum: string[] }>();
+  for (const eum of character.eum) {
+    const hun = character.hunByEum?.[eum] ?? (character.eum.length === 1 ? character.hun : []);
+    const key = hun.join("\u0000");
+    const row = rows.get(key) ?? { hun, eum: [] };
+    row.eum.push(eum);
+    rows.set(key, row);
+  }
+
+  return (
+    <div className="mt-2 text-sm">
+      {rows.size ? (
+        <table className="w-full text-left" aria-label={`${character.character} readings`}>
+          <thead className="text-sm text-stone-400">
+            <tr>
+              <th scope="col" className="pb-1 font-medium">Hun · 훈</th>
+              <th scope="col" className="w-24 pb-1 font-medium">Eum · 음</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-stone-800/70">
+            {Array.from(rows, ([key, { hun, eum }]) => (
+              <tr key={key} className="align-top">
+                <td className="py-2 pr-2">
+                  {hun.length ? <ReadingLinks values={hun} /> : <span className="text-stone-400">No gloss listed</span>}
+                </td>
+                <td className="py-2"><ReadingLinks values={eum} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p className="text-stone-400">No reading listed</p>}
+      {character.fallback && <p className="text-sm text-stone-400">Reading from local Hanja table</p>}
+      {character.notes?.map((note) => <p key={note} className="mt-1 text-stone-400">Variant · {note}</p>)}
     </div>
   );
 }
 
 function HanjaLoadingRows() {
   return (
-    <div className="min-h-0 space-y-4 lg:pr-2">
+    <div className="min-h-0 space-y-3 lg:pr-2">
       {["h-14 w-14", "h-14 w-14", "h-14 w-14"].map((size, index) => (
         <div key={index} className="flex items-start gap-4 border-b border-stone-800/70 pb-4 last:border-b-0">
           <div className={`${size} shrink-0 rounded-md bg-stone-800/80`} />
@@ -131,9 +165,9 @@ function HanjaLoadingRows() {
 
 function HanjaSidePanel({ characters, isLoading }: Readonly<{ characters: HanjaCharacter[]; isLoading: boolean }>) {
   return (
-    <aside className="lg:sticky lg:top-32 lg:self-start">
-      <div className="flex flex-col rounded-lg border border-stone-800/80 bg-stone-950/45 p-5 shadow-[0_18px_42px_rgba(0,0,0,0.24)] lg:max-h-[calc(100vh-9rem)]">
-        <div className="mb-4 flex shrink-0 items-baseline justify-between gap-4 border-b border-stone-800/80 pb-4">
+    <aside className="lg:sticky lg:top-24 lg:self-start">
+      <div className="flex flex-col rounded-lg border border-stone-800/80 bg-stone-950/45 p-4 shadow-[0_18px_42px_rgba(0,0,0,0.24)] lg:max-h-[calc(100vh-7rem)]">
+        <div className="mb-2 flex shrink-0 items-baseline justify-between gap-4 border-b border-stone-800/80 pb-2">
           <h2 className="text-2xl font-semibold text-stone-50">
             Hanja{" "}
             <span className="text-lg font-medium text-stone-500">
@@ -152,11 +186,11 @@ function HanjaSidePanel({ characters, isLoading }: Readonly<{ characters: HanjaC
               const primaryMeanings = character.meanings.length ? character.meanings : character.hun;
 
               return (
-                <article key={character.character} className="py-5 first:pt-0 last:pb-0">
+                <article key={character.character} className="py-3 first:pt-0 last:pb-0">
                   <div className="flex items-start gap-4">
                     <a
                       href={searchHrefForValue(character.character)}
-                      className="headword-script min-w-14 text-center text-6xl font-medium leading-none text-stone-50 transition-colors hover:text-emerald-100"
+                      className="headword-script min-w-12 text-center text-5xl font-medium leading-none text-stone-50 transition-colors hover:text-emerald-100"
                     >
                       {character.character}
                     </a>
@@ -168,10 +202,7 @@ function HanjaSidePanel({ characters, isLoading }: Readonly<{ characters: HanjaC
                       </div>
                     </div>
                   </div>
-                  <dl className="mt-4 space-y-3">
-                    <ReadingRow label="Hun" values={character.hun} />
-                    <ReadingRow label="Eum" values={character.eum} />
-                  </dl>
+                  <EumhunTable character={character} />
                 </article>
               );
             })}
@@ -205,9 +236,9 @@ function SearchLoadingState({ query }: Readonly<{ query: string }>) {
           <div className="h-full w-1/3 animate-[search-progress_1.25s_ease-in-out_infinite] rounded-full bg-emerald-200 shadow-[0_0_18px_rgba(167,243,208,0.45)] motion-reduce:animate-none" />
         </div>
       </div>
-      <div className="space-y-4 p-5">
+      <div className="space-y-3 p-5">
         {[0, 1, 2].map((index) => (
-          <div key={index} className="grid gap-4 rounded-md border border-stone-800/80 bg-[#14100d]/70 p-4 md:grid-cols-[9rem_1fr]">
+          <div key={index} className="grid gap-4 rounded-md border border-stone-800/80 bg-surface/70 p-4 md:grid-cols-[9rem_1fr]">
             <div className="space-y-3">
               <div className="h-9 w-24 rounded bg-stone-800/85" />
               <div className="h-4 w-16 rounded bg-stone-900" />
@@ -364,7 +395,7 @@ function MiddleKoreanToggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-1.5 text-sm font-medium text-stone-300 transition-colors hover:bg-emerald-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#15110f]"
+      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-md px-2 py-1.5 text-sm font-medium text-stone-300 transition-colors hover:bg-emerald-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
     >
       <span>Middle Korean</span>
       <span
@@ -413,9 +444,13 @@ function SearchDisplayOptions({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        popoverRef.current?.querySelector("button")?.focus();
+      }
     };
 
+    popoverRef.current?.querySelector<HTMLButtonElement>('[role="switch"]')?.focus();
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -432,7 +467,7 @@ function SearchDisplayOptions({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         onClick={() => setIsOpen((current) => !current)}
-        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-stone-950/70 text-sm font-semibold text-stone-100 shadow-[0_12px_30px_rgba(0,0,0,0.18)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0b09] ${
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-stone-950/70 text-sm font-semibold text-stone-100 shadow-[0_12px_30px_rgba(0,0,0,0.18)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
           isOpen
             ? "border-emerald-300/45 bg-emerald-300/10 text-emerald-100"
             : "border-stone-700/80 hover:border-emerald-300/45 hover:bg-emerald-300/10 hover:text-emerald-100"
@@ -444,7 +479,7 @@ function SearchDisplayOptions({
         <div
           role="dialog"
           aria-label="Display options"
-          className="absolute right-0 z-30 mt-3 w-56 rounded-lg border border-emerald-300/20 bg-[#15110f] p-2 shadow-[0_18px_46px_rgba(0,0,0,0.55)] ring-1 ring-black"
+          className="absolute right-0 z-30 mt-3 w-56 rounded-lg border border-emerald-300/20 bg-surface p-2 shadow-[0_18px_46px_rgba(0,0,0,0.55)] ring-1 ring-black"
         >
           <MiddleKoreanToggle checked={showMiddleKorean} onChange={onShowMiddleKoreanChange} />
         </div>
@@ -475,6 +510,14 @@ function SearchPageContent() {
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState("");
   const [showMiddleKorean, setShowMiddleKorean] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("saseo-history") === "true") {
+        const frame = requestAnimationFrame(() => setShowMiddleKorean(true));
+        return () => cancelAnimationFrame(frame);
+      }
+    } catch { /* Storage unavailable. */ }
+  }, []);
   const requestKey = normalizedQuery ? `${normalizedQuery}\u0000${requestedPage}` : "";
 
   const handleSearch = useCallback(async (nextQuery?: string, nextPage = 1) => {
@@ -556,11 +599,11 @@ function SearchPageContent() {
         : "Enter a query";
 
   return (
-    <main className="min-h-screen bg-[#0d0b09] text-stone-100 font-[family-name:var(--font-mixed)]">
+    <main className="min-h-screen bg-canvas text-stone-100 font-[family-name:var(--font-mixed)]">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_8%_0%,rgba(16,185,129,0.11),transparent_30%),radial-gradient(circle_at_88%_8%,rgba(180,83,9,0.10),transparent_26%)]" />
-      <header className="sticky top-0 z-20 border-b border-stone-800/80 bg-[#0d0b09]/88 px-5 py-5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-xl md:px-10 xl:px-16">
-        <div className="relative mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center">
-          <Link href="/" className="flex shrink-0 items-baseline text-3xl font-semibold tracking-normal text-stone-50 md:text-4xl">
+      <header className="sticky top-0 z-20 border-b border-stone-800/80 bg-canvas/90 px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-xl md:px-10 xl:px-16">
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-3 md:flex-row md:items-center">
+          <Link href="/" className="flex shrink-0 items-baseline text-2xl font-semibold tracking-normal text-stone-50 sm:text-3xl md:text-4xl">
             <span>
               <Ruby text="辭" ruby="사" />
               <Ruby text="書" ruby="서" /> Saseo
@@ -569,27 +612,31 @@ function SearchPageContent() {
           <div className="min-w-0 flex-1">
             <SearchBar initialQuery={query ?? ""} isSearching={isSearching} />
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <div className="absolute right-0 top-0 flex items-center gap-1.5 md:static">
+            <ThemeToggle />
             <SearchDisplayOptions
               showMiddleKorean={showMiddleKorean}
-              onShowMiddleKoreanChange={setShowMiddleKorean}
+              onShowMiddleKoreanChange={(value) => {
+                setShowMiddleKorean(value);
+                try { localStorage.setItem("saseo-history", String(value)); } catch { /* Session only. */ }
+              }}
             />
             <ReportBugLink />
           </div>
         </div>
       </header>
 
-      <section className="relative mx-auto max-w-7xl px-5 pb-12 pt-8 md:px-10 xl:px-16">
-        <div className="mb-5 flex flex-col gap-2 border-b border-stone-800/80 pb-5 md:flex-row md:items-end md:justify-between">
+      <section className="relative mx-auto max-w-7xl px-4 pb-8 pt-5 md:px-10 xl:px-16">
+        <div className="mb-4 flex items-end justify-between gap-2 border-b border-stone-800/80 pb-3">
           <div>
-            <div className="text-sm font-medium text-emerald-300/80">
+            <div className="text-sm font-medium text-emerald-300">
               Search results
             </div>
-            <h1 className="mt-2 text-3xl font-semibold text-stone-50">
+            <h1 className="mt-1 break-all text-2xl font-semibold text-stone-50">
               {query ? query : "Dictionary"}
             </h1>
           </div>
-          <div className="text-sm text-stone-400">
+          <div className="text-sm text-stone-400" role="status" aria-live="polite">
             <span className={isSearching ? "text-emerald-200" : "text-stone-200"}>{resultCountLabel}</span>
           </div>
         </div>
@@ -599,8 +646,8 @@ function SearchPageContent() {
           </div>
         )}
         {!isSearching && <InflectionNotice inflections={inflections} />}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="space-y-4">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="space-y-3">
             {isSearching ? (
               <SearchLoadingState query={normalizedQuery} />
             ) : hasCompletedCurrentSearch && entries.length === 0 ? (
@@ -634,7 +681,7 @@ function SearchPageContent() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0d0b09] text-stone-100" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas text-stone-100" />}>
       <SearchPageContent />
     </Suspense>
   );

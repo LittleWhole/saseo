@@ -1,0 +1,187 @@
+{
+  "version": "18.0.0",
+  "pairs": {
+    "乾干": [
+      "kSimplifiedVariant"
+    ],
+    "個箇": [
+      "kSemanticVariant",
+      "kSpecializedSemanticVariant"
+    ],
+    "倖幸": [
+      "kSemanticVariant"
+    ],
+    "回廻": [
+      "kSemanticVariant"
+    ],
+    "奬獎": [
+      "kZVariant"
+    ],
+    "妊姙": [
+      "kSemanticVariant"
+    ],
+    "妬妒": [
+      "kSemanticVariant"
+    ],
+    "峯峰": [
+      "kSemanticVariant"
+    ],
+    "巖岩": [
+      "kSemanticVariant"
+    ],
+    "座坐": [
+      "kSpecializedSemanticVariant"
+    ],
+    "廻回": [
+      "kSemanticVariant"
+    ],
+    "弦絃": [
+      "kSemanticVariant"
+    ],
+    "強强": [
+      "kSemanticVariant",
+      "kSimplifiedVariant"
+    ],
+    "彫雕": [
+      "kSemanticVariant"
+    ],
+    "御馭": [
+      "kSemanticVariant",
+      "kSpecializedSemanticVariant"
+    ],
+    "慾欲": [
+      "kSemanticVariant"
+    ],
+    "擧舉": [
+      "kSemanticVariant"
+    ],
+    "敍叙": [
+      "kJapaneseNewVariant",
+      "kSemanticVariant"
+    ],
+    "敍敘": [
+      "kSemanticVariant"
+    ],
+    "敎教": [
+      "kSemanticVariant"
+    ],
+    "暖煖": [
+      "kSemanticVariant",
+      "kSpecializedSemanticVariant"
+    ],
+    "棋棊": [
+      "kSemanticVariant"
+    ],
+    "棋碁": [
+      "kSemanticVariant"
+    ],
+    "槪概": [
+      "kJapaneseNewVariant"
+    ],
+    "欲慾": [
+      "kSemanticVariant"
+    ],
+    "歎嘆": [
+      "kSemanticVariant"
+    ],
+    "泄洩": [
+      "kSemanticVariant"
+    ],
+    "注註": [
+      "kTraditionalVariant"
+    ],
+    "牀床": [
+      "kSemanticVariant"
+    ],
+    "畫畵": [
+      "kSemanticVariant"
+    ],
+    "畵畫": [
+      "kSemanticVariant"
+    ],
+    "疏疎": [
+      "kSemanticVariant"
+    ],
+    "癡痴": [
+      "kJapaneseNewVariant",
+      "kSemanticVariant"
+    ],
+    "眞真": [
+      "kJapaneseNewVariant",
+      "kSemanticVariant"
+    ],
+    "硏研": [
+      "kJapaneseNewVariant",
+      "kZVariant"
+    ],
+    "礙碍": [
+      "kSemanticVariant",
+      "kSimplifiedVariant"
+    ],
+    "絶絕": [
+      "kZVariant"
+    ],
+    "聲声": [
+      "kJapaneseNewVariant",
+      "kSemanticVariant",
+      "kSimplifiedVariant"
+    ],
+    "蒸烝": [
+      "kSemanticVariant"
+    ],
+    "裏裡": [
+      "kSemanticVariant",
+      "kSpecializedSemanticVariant"
+    ],
+    "裡裏": [
+      "kSemanticVariant",
+      "kSpecializedSemanticVariant"
+    ],
+    "註注": [
+      "kSimplifiedVariant"
+    ],
+    "護护": [
+      "kSimplifiedVariant"
+    ],
+    "豊豐": [
+      "kJapaneseOldVariant"
+    ],
+    "跡蹟": [
+      "kSemanticVariant"
+    ],
+    "跡迹": [
+      "kSemanticVariant",
+      "kSimplifiedVariant"
+    ],
+    "蹟跡": [
+      "kSemanticVariant"
+    ],
+    "醬酱": [
+      "kSimplifiedVariant"
+    ],
+    "飜翻": [
+      "kJapaneseNewVariant",
+      "kSemanticVariant"
+    ],
+    "飢饑": [
+      "kSemanticVariant"
+    ],
+    "飮飲": [
+      "kZVariant"
+    ],
+    "駝駞": [
+      "kSemanticVariant"
+    ],
+    "麵麪": [
+      "kSemanticVariant"
+    ],
+    "麵面": [
+      "kSimplifiedVariant"
+    ],
+    "點点": [
+      "kJapaneseNewVariant",
+      "kSemanticVariant",
+      "kSimplifiedVariant"
+    ]
+  }
+}
