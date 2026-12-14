@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "node scripts/build-search-index.mjs && next build --webpack",
+    "build": "node scripts/build-search-index.mjs && next build --webpack && node scripts/check-layout-css.mjs",
     "start": "next start",
     "lint": "eslint .",
     "lexicon:validate:sources": "node scripts/lexicon/validate-sources.mjs",

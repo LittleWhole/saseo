@@ -862,7 +862,7 @@ export function Entry({
     const heuristicStackHeadword = shouldStackHeadword(hanja, hangul);
     const stackHeadword = heuristicStackHeadword || measuredStackHeadword;
     const articleClassName = [
-        "group grid w-full gap-4 rounded-xl border border-stone-800/90 bg-surface/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.22)] ring-1 ring-white/[0.03] transition-colors hover:border-stone-700 md:p-5",
+        "group grid w-full gap-4 [overflow-wrap:anywhere] rounded-xl border border-stone-800/90 bg-surface/95 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.22)] ring-1 ring-white/[0.03] transition-colors hover:border-stone-700 md:p-5",
         stackHeadword ? "md:grid-cols-1" : "md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]",
     ].join(" ");
     const headwordClassName = [
