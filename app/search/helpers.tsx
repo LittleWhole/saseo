@@ -17,6 +17,7 @@ export type MiddleKoreanForm = {
 };
 
 export type AlternateForm = {
+  labels?: string[];
   form: string;
   reading?: string;
   label?: string;

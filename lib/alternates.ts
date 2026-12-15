@@ -1,8 +1,10 @@
 import type { AlternateForm } from "@/app/search/helpers";
 import variants from "../app/data/generated/variants.json";
-import regional from "../app/data/generated/north-korean.json";
 
-const northern = new Set(regional);
+export function usageLabel(tag: string) {
+  return tag.replace(/^(North|South)-Korea$/, "$1 Korea");
+}
+
 const pairs: Record<string, string[]> = variants.pairs;
 const variantNames: Record<string, string> = {
   kZVariant: "Glyph variant",
@@ -38,15 +40,13 @@ export function displayAlternates(forms: AlternateForm[], hanjaForms: string[], 
     const existing = result.get(key);
     const labels = new Set(existing?.labels);
     const changes = characterChanges(hanja, form);
-    if (northern.has(hangul + "|" + reading)) labels.add("North Korean standard");
-    if (item.label && !["Alternative form", "North Korea, Yanbian, or archaic"].includes(item.label)) labels.add(item.label);
+    for (const tag of item.labels ?? []) labels.add(usageLabel(tag));
+    if (item.label && item.label !== "Alternative form") labels.add(item.label);
     for (const change of changes) labels.add(change);
-    if (reading !== hangul) {
-      if (form === hanja) {
-        labels.add(northern.has(hangul + "|" + reading) ? "Alternate reading" : "Possible reading");
-      } else if (!mixed) labels.add("Hangul variant");
+    if (!labels.size) {
+      if (form === hanja) labels.add("Alternate reading");
+      else labels.add(mixed ? "Alternate Hanja spelling" : "Hangul variant");
     }
-    if (!labels.size) labels.add(mixed ? "Alternate Hanja spelling" : "Alternate spelling");
     // A changed character disambiguates homophones. Same-script variants
     // must instead link to their distinct reading.
     result.set(key, { form, reading, labels: [...labels], query: form === hanja ? reading : form });

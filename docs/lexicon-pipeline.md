@@ -185,7 +185,7 @@ The alternate-form index keeps directional relationships only for existing
 spellings, using [Unicode 18 Unihan](https://www.unicode.org/reports/tr38/)
 and the license in `app/data/sources/UNICODE-LICENSE.txt`. A character-level
 relationship does not imply that the two words are interchangeable in every
-context. Only explicit North Korean redirects receive a regional label.
+context.
 
 The dictionary extracts derive from [English Wiktionary](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)
 contributors via the repository export, with formatting and filtering by
@@ -213,37 +213,23 @@ alternate-form labels, and TOPIK filters match the easiest TOPIK badge attached
 to the entry. These rules run in the API scorer, so all sources normalized into
 the shared lexicon contract participate in the same behavior.
 
-## Dueum Canonical Alternates
+## Initial sound changes and usage labels
 
-After Hanja assignment and productive-form folding, the builder generates
-canonical initial-sound-law alternates for South Korean 두음법칙 spellings. This
-is systematic and does not depend on a separate Wiktionary page existing.
+The builder uses the Hanja reading table to generate candidate spellings
+under 두음법칙. A mechanical conversion alone only creates a search alias
+in `lookupAliases`. These aliases support Hangul and romanized lookup and
+stay out of the public list of alternate forms.
 
-For each mixed-script entry, Saseo walks the aligned Hanja/Hangul sequence
-against the local Hanja reading table. If any Hanja position has a canonical
-initial ㄹ/ㄴ reading whose South Korean 두음법칙 form matches the corresponding
-Hangul syllable, the entry receives an `alternateForms` record:
+The importer checks the Korean Wiktionary export for matching Hanja,
+redirects and synonym links. It uses sense tags from Wiktionary usage
+labels and checks source sense IDs for linked synonyms. For example,
+勞動 has the spelling 로동 with separate North Korea, Yanbian and standard
+labels. Evidence for 력사 under 歷史 does not establish that spelling for 轢死.
+Use `#North-Korea` or `#Yanbian` to filter entries by usage.
 
-```json
-{"form":"勞動","reading":"로동","label":"North Korea, Yanbian, or archaic"}
-```
-
-The rule covers both ㄹ -> ㄴ/ㅇ and ㄴ -> ㅇ shifts across the aligned
-mixed-script term, so entries such as `勞動/노동`, `歷史/역사`, `理論/이론`,
-`女性/여성`, and `系列/계열` all expose their canonical `로동`, `력사`, `리론`,
-`녀성`, and `계렬` readings as normal searchable other forms. The guard is
-Hanja-backed: Saseo only creates the alternate when the corresponding Hanja
-character has the matching canonical reading, so this does not introduce
-phonological homophone Hanja guesses.
-
-If an upstream dump also has a separate North-Korean/Yanbian spelling entry, the
-builder parses both `North Korea standard form of ...` and `North Korea standard
-spelling of ...` redirects. When the South Korean lemma exists, the redirect is
-folded into that lemma as an alternate form instead of becoming a duplicate
-public entry. When the redirect contains a usable gloss but the South Korean
-lemma is otherwise absent, the builder creates the South Korean lemma and keeps
-the North-Korean/Yanbian spelling as the alternate. The public search API runs
-the same collapse defensively before rendering results.
+To refresh labels from the matching Git LFS export without rebuilding the
+whole lexicon, run `node scripts/lexicon/import-regional.mjs app/data/dict.jsonl`.
+Run `node scripts/lexicon/audit-hanja.mjs` to check spelling and label examples.
 
 ## Inflected Form Search
 

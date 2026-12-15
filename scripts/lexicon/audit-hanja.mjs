@@ -33,6 +33,7 @@ function check(form, reading) {
   }
 }
 for (const entry of entries) {
+  for (const alias of entry.lookupAliases ?? []) check(entry.hanja, alias);
   check(entry.hanja, entry.hangul);
   for (const form of entry.alternateHanja ?? []) check(form, entry.hangul);
   for (const item of [...entry.alternateForms ?? [], ...entry.searchForms ?? []]) check(item.form, item.reading);
@@ -86,6 +87,22 @@ assert.deepEqual(history.words["사람|사〯ᄅᆞᆷ"], [["Hunminjeongeum Haer
 assert.equal(history.characters["學학"]["Dongguk Jeongun"]["ᅘᅡᆨ〮"], "hhák");
 assert.equal(history.characters["校교"]["Hunmong Jahoe"]["교〯"], "kyǒ");
 const { displayAlternates } = createJiti(fileURLToPath(import.meta.url))("../../lib/alternates.ts");
+for (const [query, hanja, reading, expected] of [
+  ["노동 #Yanbian", "勞動", "로동", ["North Korea", "Yanbian", "standard"]],
+  ["계렬", "系列", "계렬", ["North Korea", "Yanbian", "dialectal"]],
+  ["리익", "利益", "리익", ["North Korea", "Yanbian", "dialectal"]],
+  ["료리", "料理", "료리", ["Koryo-mar", "North Korea", "Yanbian", "dialectal", "Russia"]],
+  ["력사", "歷史", "력사", ["North Korea"]],
+]) {
+  const entry = (await search(query)).entries.find(e => e.hanja === hanja && e.alternateForms?.some(f => f.reading === reading));
+  assert(entry, query);
+  const forms = displayAlternates(entry.alternateForms, [], hanja, entry.hangul);
+  assert.deepEqual(forms.find(f => f.reading === reading)?.labels.sort(), expected.sort());
+}
+for (const [query, hanja] of [["력사", "轢死"], ["격로", "激怒"]]) {
+  const entry = (await search(query)).entries.find(e => e.hanja === hanja);
+  assert(entry && !entry.lookupAliases && !entry.alternateForms?.some(f => f.reading === query), query);
+}
 const alt = displayAlternates([{form:"强國", reading:"강국"}], ["强國"], "強國", "강국");
 assert.equal(alt.length, 1);
 assert.equal(alt[0].query, "强國");

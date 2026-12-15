@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { attachUsageLabels } from "./import-regional.mjs";
 import { createReadStream, existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -38,7 +39,6 @@ const PRODUCTIVE_FORM_FOLDING_RULES = [
   { suffix: "히", hanjaSuffix: "히", alternateLabel: "hi form" },
 ];
 
-const DUEUM_CANONICAL_LABEL = "Possible reading";
 const DUEUM_IOTIZED_JUNG_INDEXES = new Set([2, 3, 6, 7, 12, 17, 20]);
 const MIXED_SCRIPT_FORM_OF_PATTERN = /^Hanja-Hangul mixed script form of\b/u;
 
@@ -721,7 +721,7 @@ function splitNumberedHeads(entry) {
 
 async function loadWiktionaryAlignedEntries(limit, hanjaReadings, hunmongJahoeReadings = []) {
   const dictPath = path.join(root, "app", "data", "dict.json");
-  if (!existsSync(dictPath)) return [];
+  if (!existsSync(dictPath)) throw Error("Fetch app/data/dict.json with Git LFS first");
 
   const chunks = [];
   await new Promise((resolve, reject) => {
@@ -784,7 +784,7 @@ async function loadWiktionaryAlignedEntries(limit, hanjaReadings, hunmongJahoeRe
       reviewStatus: hasExplicitHanja ? "trusted-source" : "hangul-only",
     });
   }
-  return results;
+  return { results, records: parsed };
 }
 
 function applyReviewedDecisions(lexicon, reviewed) {
@@ -1183,7 +1183,6 @@ function mergeCanonicalDueumEntries(entries, hanjaReadings) {
     targetEntry.alternateForms = mergeDueumAlternateForm(targetEntry.alternateForms, {
       form: entry.hanja,
       reading: entry.hangul,
-      label: DUEUM_CANONICAL_LABEL,
     });
     targetEntry.provenance = uniqueValues([...(targetEntry.provenance ?? []), ...(entry.provenance ?? [])]);
     targetEntry.confidence = Math.max(targetEntry.confidence ?? 0, entry.confidence ?? 0);
@@ -1211,7 +1210,6 @@ function addCanonicalDueumAlternates(entries, hanjaReadings) {
       alternateForms: mergeDueumAlternateForm(entry.alternateForms, {
         form: entry.hanja,
         reading,
-        label: DUEUM_CANONICAL_LABEL,
       }),
     };
   });
@@ -1563,7 +1561,9 @@ async function main() {
     manifest: sourceManifest,
   } = await loadNormalizedSources({ root, sourceDir, decisionsPath });
   const aligned = alignSeedSources(koSenses, englishEntries);
-  const wiktionary = includeWiktionary ? await loadWiktionaryAlignedEntries(wiktionaryLimit, hanjaReadings, hunmongJahoe.readings) : [];
+  const { results: wiktionary, records } = includeWiktionary
+    ? await loadWiktionaryAlignedEntries(wiktionaryLimit, hanjaReadings, hunmongJahoe.readings)
+    : { results: [], records: [] };
   const derived = inferDerivedHanja(
     mergeAlternativeHanjaForms(mergeNorthKoreanSpellingVariants(mergeDuplicateEntries([...aligned.lexicon, ...lexiconEntries, ...wiktionary]))),
     hanjaReadings,
@@ -1575,6 +1575,7 @@ async function main() {
   );
   const dueum = addCanonicalDueumAlternates(dueumMerged.entries, hanjaReadings);
   const lexicon = dueum.entries;
+  if (includeWiktionary) await attachUsageLabels(lexicon, records);
   const structuralIntegrity = structuralIntegrityReport(lexicon);
   assertStructuralIntegrity(structuralIntegrity);
   const reviewItems = [...aligned.reviewQueue, ...derived.reviewQueue];

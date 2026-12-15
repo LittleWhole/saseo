@@ -1,6 +1,6 @@
 "use client";
 
-import { displayAlternates } from "@/lib/alternates";
+import { displayAlternates, usageLabel } from "@/lib/alternates";
 import dynamic from "next/dynamic";
 import { Ruby } from "./ruby";
 import { AlternateForm, Definition, MiddleKoreanForm, ProficiencyBadge, SenseExample } from "@/app/search/helpers";
@@ -902,7 +902,7 @@ export function Entry({
                             key={tag}
                             className="rounded-full bg-emerald-300/10 px-2 py-0.5 text-xs font-medium text-emerald-200"
                         >
-                            {tag}
+                            {usageLabel(tag)}
                         </span>
                     ))
                 )}

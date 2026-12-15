@@ -45,7 +45,9 @@ type LexiconEntry = {
     confidence?: number;
   }>;
   alternateHanja?: string[];
+  lookupAliases?: string[];
   alternateForms?: Array<{
+    labels?: string[];
     form: string;
     reading?: string;
     label?: string;
@@ -467,7 +469,7 @@ function loosenRomaja(value: string | undefined) {
 
 function entrySearchFields(entry: LexiconEntry) {
   const alternateFormText = (entry.alternateForms ?? [])
-    .flatMap((form) => [form.form, form.reading, form.label])
+    .flatMap((form) => [form.form, form.reading, form.label, ...(form.labels ?? [])])
     .filter(Boolean)
     .join(" ");
   const searchFormText = (entry.searchForms ?? [])
@@ -490,6 +492,7 @@ function entrySearchFields(entry: LexiconEntry) {
   const alternateHanja = (entry.alternateHanja ?? []).join(" ");
   const romajaValues = [
     romanizeHangul(entry.hangul),
+    ...(entry.lookupAliases ?? []).map(romanizeHangul),
     ...(entry.alternateForms ?? []).map((form) => romanizeHangul(form.reading)),
     ...(entry.searchForms ?? []).map((form) => romanizeHangul(form.reading)),
     ...entry.definitions.map((definition) => romanizeHangul(definition.formOf?.reading)),
@@ -508,6 +511,7 @@ function createSearchIndex(lexicon: LexiconFile, mtimeMs: number): SearchIndex {
     const exactKeyValues = [
       entry.hangul,
       entry.hanja,
+      ...(entry.lookupAliases ?? []),
       ...(entry.alternateHanja ?? []),
       ...(entry.alternateForms ?? []).flatMap((form) => [form.form, form.reading ?? ""]),
       ...(entry.searchForms ?? []).flatMap((form) => [form.form, form.reading ?? ""]),
@@ -888,7 +892,7 @@ function entryMatchesTagFilter(entry: LexiconEntry, value: string) {
   const wanted = normalizeFacet(value);
   const tags = [
     ...entry.definitions.flatMap((definition) => definition.tags ?? []),
-    ...(entry.alternateForms ?? []).map((form) => form.label ?? ""),
+    ...(entry.alternateForms ?? []).flatMap((form) => [form.label ?? "", ...(form.labels ?? [])]),
     ...(entry.searchForms ?? []).map((form) => form.label ?? ""),
   ];
   return tags.some((tag) => {
@@ -1609,6 +1613,7 @@ function definitionDedupeKey(definition: LexiconDefinition) {
     canonicalPublicDefinitionText(definition.text),
     canonicalPublicDefinitionText(definition.discriminator),
     definition.pos.join("|"),
+    [...definition.tags].sort().join("|"),
     definition.formOf ? productiveFormKey(definition.formOf) : "",
   ].join("\u0000");
 }
@@ -1708,7 +1713,8 @@ function mergePublicAlternateForms(
   const byKey = new Map<string, NonNullable<LexiconEntry["alternateForms"]>[number]>();
   for (const form of [...existingForms, ...additions]) {
     const key = `${form.form}\u0000${form.reading ?? ""}\u0000${form.label ?? ""}`;
-    byKey.set(key, form);
+    const previous = byKey.get(key);
+    byKey.set(key, previous ? { ...form, labels: uniqueValues([...(previous.labels ?? []), ...(form.labels ?? [])]) } : form);
   }
   return Array.from(byKey.values());
 }
@@ -1753,7 +1759,8 @@ function mergeNorthKoreanRedirectEntries(entries: LexiconEntry[], lookup: Map<st
     const alternate = {
       form: entry.hanja && entry.hanja !== entry.hangul ? entry.hanja : entry.hangul,
       reading: entry.hangul,
-      label: "North Korean standard",
+      labels: uniqueValues(["North-Korea", "standard", ...entry.definitions
+        .filter(isNorthKoreanRedirectDefinition).flatMap(d => d.tags).filter(tag => tag !== "alt-of")]),
     };
     const transferableDefinitions = entry.definitions.filter((definition) => !isNorthKoreanRedirectDefinition(definition));
 
@@ -2183,7 +2190,7 @@ function compileQuery(parsedQuery: ParsedSearchQuery, topikIndex: TopikIndex | n
 
 function toPublicEntry(entry: IndexedEntry): LexiconEntry {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { prefixKeys, haystack, romaja, romajaLoose, ...publicEntry } = entry;
+  const { prefixKeys, haystack, romaja, romajaLoose, lookupAliases, ...publicEntry } = entry;
   return publicEntry;
 }
 
