@@ -216,15 +216,18 @@ the shared lexicon contract participate in the same behavior.
 ## Initial sound changes and usage labels
 
 The builder uses the Hanja reading table to generate candidate spellings
-under 두음법칙. A mechanical conversion alone only creates a search alias
-in `lookupAliases`. These aliases support Hangul and romanized lookup and
-stay out of the public list of alternate forms.
+under 두음법칙. When each changed syllable restores a ㄹ reading supported
+by the Hanja and Unihan kHangul E or N sources, the builder can show
+a North Korea spelling marked "inferred". E and N identify educational
+and personal-name lists. They corroborate the character reading only.
+Other unconfirmed conversions remain Hangul and romanized search aliases
+in `lookupAliases`.
 
 The importer checks the Korean Wiktionary export for matching Hanja,
 redirects and synonym links. It uses sense tags from Wiktionary usage
 labels and checks source sense IDs for linked synonyms. For example,
 勞動 has the spelling 로동 with separate North Korea, Yanbian and standard
-labels. Evidence for 력사 under 歷史 does not establish that spelling for 轢死.
+labels. 력사 is sourced for 歷史 and inferred separately for 轢死.
 Use `#North-Korea` or `#Yanbian` to filter entries by usage.
 
 To refresh labels from the matching Git LFS export without rebuilding the

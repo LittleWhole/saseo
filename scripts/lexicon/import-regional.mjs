@@ -9,7 +9,27 @@ const grammatical = new Set(["alt-of", "alternative", "standard", "morpheme", "e
 const redirect = /^North Korea( and Yanbian)?( standard)? (?:form|spelling) of ([-가-힣]+)(?:\(([\p{Unified_Ideograph}]+)\))?/u;
 const legacy = new Set(["North Korea, Yanbian, or archaic", "North Korean standard"]);
 
+// Candidates already satisfy the builder's 두음법칙 mapping. Require the
+// restored ㄹ eum to have educational or name-list support in Unihan.
+// KS encoding inventories alone also include readings like 異 리 and 怒 로.
+function restoresRieul(entry, reading, unihan) {
+  const chars = Array.from(entry.hanja);
+  const base = Array.from(entry.hangul);
+  const candidate = Array.from(reading);
+  if (chars.length !== base.length || candidate.length !== base.length || reading === entry.hangul) return false;
+  return candidate.every((syllable, i) => {
+    if (syllable === base[i]) return true;
+    if (!/^[라-맇]$/u.test(syllable) || !/^[나-닣아-잏]$/u.test(base[i])) return false;
+    if ((syllable.charCodeAt(0) - base[i].charCodeAt(0)) % 588 !== 0) return false;
+    return unihan[chars[i]]?.kHangul?.split(" ").some(value => {
+      const [eum, sources] = value.split(":");
+      return eum === syllable && /[EN]/.test(sources);
+    });
+  });
+}
+
 export async function attachUsageLabels(entries, records) {
+  const unihan = JSON.parse(await readFile(new URL("../../app/data/generated/unihan-readings.json", import.meta.url), "utf8"));
   const candidates = new Map();
   for (const entry of entries) {
     const forms = [...(entry.alternateForms ?? []), ...(entry.lookupAliases ?? []).map(reading => ({ form: entry.hanja, reading }))];
@@ -84,7 +104,10 @@ export async function attachUsageLabels(entries, records) {
       if (matched) {
         entry.alternateForms.push({ form: form.form, reading: form.reading, labels: [...labels] });
       } else if (form.form === entry.hanja) {
-        // A mechanical initial-sound conversion is useful for retrieval only.
+        if (restoresRieul(entry, form.reading, unihan)) {
+          entry.alternateForms.push({ form: form.form, reading: form.reading, labels: ["North-Korea", "inferred"] });
+          continue;
+        }
         (entry.lookupAliases ??= []).push(form.reading);
       } else {
         entry.alternateForms.push({ form: form.form, reading: form.reading });

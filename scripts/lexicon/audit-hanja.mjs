@@ -93,13 +93,16 @@ for (const [query, hanja, reading, expected] of [
   ["리익", "利益", "리익", ["North Korea", "Yanbian", "dialectal"]],
   ["료리", "料理", "료리", ["Koryo-mar", "North Korea", "Yanbian", "dialectal", "Russia"]],
   ["력사", "歷史", "력사", ["North Korea"]],
+  ["력사 #North-Korea", "轢死", "력사", ["North Korea", "inferred"]],
+  ["라사", "螺絲", "라사", ["North Korea", "inferred"]],
+  ["량자력학", "量子力學", "량자력학", ["North Korea", "inferred"]],
 ]) {
   const entry = (await search(query)).entries.find(e => e.hanja === hanja && e.alternateForms?.some(f => f.reading === reading));
   assert(entry, query);
   const forms = displayAlternates(entry.alternateForms, [], hanja, entry.hangul);
   assert.deepEqual(forms.find(f => f.reading === reading)?.labels.sort(), expected.sort());
 }
-for (const [query, hanja] of [["력사", "轢死"], ["격로", "激怒"]]) {
+for (const [query, hanja] of [["경리", "驚異"], ["격로", "激怒"]]) {
   const entry = (await search(query)).entries.find(e => e.hanja === hanja);
   assert(entry && !entry.lookupAliases && !entry.alternateForms?.some(f => f.reading === query), query);
 }
